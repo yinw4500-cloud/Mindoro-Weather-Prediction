@@ -15,8 +15,6 @@ st.set_page_config(
 )
 
 
-
-
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 DATA_CANDIDATES = [
@@ -43,8 +41,6 @@ FEATURES = [
     "PRECTOTCORR",
     "WS10M"
 ]
-
-
 
 
 MINDORO_LOCATIONS = [
@@ -77,8 +73,6 @@ MINDORO_LOCATIONS = [
 ]
 
 
-
-
 def find_file(candidates):
 
     for path in candidates:
@@ -91,8 +85,6 @@ def find_file(candidates):
 DATA_FILE = find_file(DATA_CANDIDATES)
 GZ_FILE = find_file(GZ_CANDIDATES)
 MODEL_FILE = find_file(MODEL_CANDIDATES)
-
-
 
 
 @st.cache_data
@@ -115,7 +107,6 @@ def load_data(path):
 def load_model(path):
 
     return joblib.load(path)
-
 
 
 def normalize_location_column(df):
@@ -161,23 +152,20 @@ def normalize_location_column(df):
     return df
 
 
-
-
 def get_weather_condition(prediction, values):
 
     """
-    The trained model predicts:
+    Model prediction:
     0 = No rain tomorrow
     1 = Rain tomorrow
 
-    Temperature and humidity are used only
-    as a simple display classification.
+    Temperature and humidity are used
+    for the additional display classification.
     """
 
     prediction = int(prediction)
 
     if prediction == 1:
-
         return "🌧️ Rainy"
 
     humidity = values["RH2M"]
@@ -185,17 +173,13 @@ def get_weather_condition(prediction, values):
     rainfall = values["PRECTOTCORR"]
 
     if rainfall > 0.5 or humidity >= 85:
-
         return "☁️ Cloudy"
 
     elif temperature >= 30 and humidity < 75:
-
         return "☀️ Sunny"
 
     else:
-
         return "☁️ Cloudy"
-
 
 
 def show_change_password(user):
@@ -263,15 +247,15 @@ def show_change_password(user):
                 )
 
                 if success:
-
                     st.success(message)
 
                 else:
-
                     st.error(message)
 
 
-
+# ==========================================
+# DASHBOARD
+# ==========================================
 
 def show_dashboard(df):
 
@@ -309,6 +293,67 @@ def show_dashboard(df):
 
     st.divider()
 
+    # ======================================
+    # ALGORITHM USED
+    # ======================================
+
+    st.subheader("🤖 Algorithm Used")
+
+    st.markdown("""
+    ### Random Forest Classifier
+
+    Random Forest is a supervised machine learning
+    algorithm that uses multiple decision trees
+    to make predictions.
+
+    It analyzes different weather conditions
+    to predict whether rain will occur tomorrow.
+
+    **Weather Features Used:**
+    """)
+
+    feature_col1, feature_col2 = st.columns(2)
+
+    with feature_col1:
+
+        st.markdown("""
+        - 🌡️ Average Temperature (T2M)
+        - 🌡️ Maximum Temperature (T2M_MAX)
+        - 🌡️ Minimum Temperature (T2M_MIN)
+        """)
+
+    with feature_col2:
+
+        st.markdown("""
+        - 💧 Relative Humidity (RH2M)
+        - 🌧️ Precipitation (PRECTOTCORR)
+        - 💨 Wind Speed (WS10M)
+        """)
+
+    st.markdown("**Prediction Output:**")
+
+    result_col1, result_col2 = st.columns(2)
+
+    with result_col1:
+
+        st.success("🌧️ Rain")
+
+    with result_col2:
+
+        st.info("☀️ No Rain")
+
+    st.caption(
+        "The Random Forest Classifier produces the rain or "
+        "no-rain prediction. Sunny and Cloudy are additional "
+        "display categories estimated using weather values."
+    )
+
+    st.divider()
+
+    # ======================================
+    # DATASET PREVIEW
+    # ======================================
+
     st.subheader("Weather Dataset Preview")
 
     preview = (
@@ -325,6 +370,10 @@ def show_dashboard(df):
         hide_index=True
     )
 
+    # ======================================
+    # LOCATION RECORDS
+    # ======================================
+
     st.subheader("Weather Records by Location")
 
     location_counts = (
@@ -337,14 +386,20 @@ def show_dashboard(df):
 
     if "date" in df.columns:
 
-        st.caption(
-            f"Dataset coverage: "
-            f"{df['date'].min().date()} "
-            f"to {df['date'].max().date()}"
-        )
+        valid_dates = df["date"].dropna()
+
+        if not valid_dates.empty:
+
+            st.caption(
+                f"Dataset coverage: "
+                f"{valid_dates.min().date()} "
+                f"to {valid_dates.max().date()}"
+            )
 
 
-
+# ==========================================
+# WEATHER PREDICTION
+# ==========================================
 
 def show_prediction(df, model):
 
@@ -377,7 +432,6 @@ def show_prediction(df, model):
 
         return
 
-  
     locations = sorted(
         df["location"].dropna().unique().tolist(),
         key=str.casefold
@@ -405,7 +459,6 @@ def show_prediction(df, model):
         index=default_index
     )
 
-    
     location_data = df[
         df["location"].str.casefold()
         == selected_location.strip().casefold()
@@ -536,6 +589,9 @@ def show_prediction(df, model):
             )
 
 
+# ==========================================
+# ANALYTICS
+# ==========================================
 
 def show_analytics(df):
 
@@ -561,7 +617,9 @@ def show_analytics(df):
     ]
 
     if not numeric_features:
+
         st.warning("No numeric weather features found.")
+
         return
 
     st.divider()
@@ -615,7 +673,9 @@ def show_analytics(df):
         st.line_chart(trend_data)
 
 
-
+# ==========================================
+# WEATHER RECORDS
+# ==========================================
 
 def show_weather_records(df):
 
@@ -713,6 +773,9 @@ def show_weather_records(df):
     )
 
 
+# ==========================================
+# ACCOUNT
+# ==========================================
 
 def show_account(user):
 
@@ -745,7 +808,9 @@ def show_account(user):
     show_change_password(user)
 
 
-
+# ==========================================
+# MAIN APPLICATION
+# ==========================================
 
 def main():
 
@@ -767,7 +832,6 @@ def main():
 
         st.stop()
 
-    
     if DATA_FILE:
 
         selected_data_file = DATA_FILE
@@ -790,8 +854,6 @@ def main():
 
         st.stop()
 
-   
-
     if not MODEL_FILE:
 
         st.error(
@@ -803,8 +865,6 @@ def main():
             st.code(path)
 
         st.stop()
-
-   
 
     try:
 
@@ -837,8 +897,6 @@ def main():
         )
 
         st.stop()
-
-   
 
     with st.sidebar:
 
@@ -881,8 +939,6 @@ def main():
         ):
 
             logout()
-
- 
 
     if page == "Dashboard":
 
