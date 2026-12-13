@@ -1,4 +1,3 @@
-
 import streamlit as st
 import pandas as pd
 import joblib
@@ -20,17 +19,18 @@ current_user = st.session_state.current_user
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
 DATA_FILE = os.path.join(
     BASE_DIR,
-    "data",
     "mindoro_weather_dataset.csv"
 )
 
 MODEL_FILE = os.path.join(
     BASE_DIR,
-    "models",
     "weather_model.pkl"
 )
+
 FEATURES = [
     "T2M",
     "T2M_MAX",
