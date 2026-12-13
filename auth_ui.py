@@ -8,10 +8,15 @@ from auth import (
 )
 
 
+# ==========================================
+# AUTHENTICATION
+# ==========================================
+
 def show_authentication():
 
     initialize_database()
 
+    # Initialize session variables
     if "authenticated" not in st.session_state:
         st.session_state["authenticated"] = False
 
@@ -24,13 +29,17 @@ def show_authentication():
     if "registration_message" not in st.session_state:
         st.session_state["registration_message"] = ""
 
+    # Skip login if already authenticated
     if st.session_state["authenticated"]:
         return True
+
+    # ======================================
+    # LOGIN PAGE DESIGN
+    # ======================================
 
     st.markdown("""
     <style>
 
-    /* Nature background */
     .stApp {
         background-image:
             linear-gradient(
@@ -49,63 +58,60 @@ def show_authentication():
         background: transparent;
     }
 
-    /* Solid Deep Forest Green Panel */
     .st-key-auth_panel {
         background-color: #173B2D !important;
         background-image: none !important;
         padding: 25px !important;
         border: 1px solid #315B45 !important;
         border-radius: 15px !important;
-        opacity: 1 !important;
     }
 
-    /* Keep inner panel areas solid */
     .st-key-auth_panel [data-testid="stVerticalBlock"] {
         background-color: #173B2D !important;
         background-image: none !important;
     }
 
-    /* White text */
     .st-key-auth_panel h1,
     .st-key-auth_panel h2,
     .st-key-auth_panel h3,
     .st-key-auth_panel p,
     .st-key-auth_panel label,
     .st-key-auth_panel [data-testid="stWidgetLabel"] {
-        color: #FFFFFF !important;
+        color: white !important;
     }
 
-    /* Input fields */
     .st-key-auth_panel input {
-        background-color: #FFFFFF !important;
-        color: #000000 !important;
-        -webkit-text-fill-color: #000000 !important;
+        background-color: white !important;
+        color: black !important;
+        -webkit-text-fill-color: black !important;
         border: 1px solid #AAAAAA !important;
     }
 
-    /* Buttons */
     .st-key-auth_panel button {
         background-color: #245C43 !important;
-        color: #FFFFFF !important;
+        color: white !important;
         border: none !important;
         border-radius: 8px !important;
     }
 
     .st-key-auth_panel button p {
-        color: #FFFFFF !important;
+        color: white !important;
     }
 
     .st-key-auth_panel button:hover {
         background-color: #347B58 !important;
     }
 
-    /* Divider */
     .st-key-auth_panel hr {
         border-color: #557563 !important;
     }
 
     </style>
     """, unsafe_allow_html=True)
+
+    # ======================================
+    # PAGE TITLE
+    # ======================================
 
     st.markdown("")
     st.markdown("")
@@ -114,7 +120,7 @@ def show_authentication():
     <h1 style="
         text-align:center;
         color:white;
-        text-shadow: 2px 2px 6px black;
+        text-shadow:2px 2px 6px black;
     ">
         🌦️ Mindoro Weather Prediction
     </h1>
@@ -123,13 +129,17 @@ def show_authentication():
         text-align:center;
         color:white;
         font-size:16px;
-        text-shadow: 1px 1px 5px black;
+        text-shadow:1px 1px 5px black;
     ">
         Weather Prediction System for the Island of Mindoro
     </p>
     """, unsafe_allow_html=True)
 
     st.markdown("")
+
+    # ======================================
+    # CENTER LOGIN PANEL
+    # ======================================
 
     left, center, right = st.columns([1, 1.8, 1])
 
@@ -147,21 +157,34 @@ def show_authentication():
             </p>
             """, unsafe_allow_html=True)
 
+            # Login and Register buttons
             login_col, register_col = st.columns(2)
 
             with login_col:
 
-                if st.button("Login", use_container_width=True):
+                if st.button(
+                    "Login",
+                    use_container_width=True
+                ):
+
                     st.session_state["show_login"] = True
                     st.rerun()
 
             with register_col:
 
-                if st.button("Register", use_container_width=True):
+                if st.button(
+                    "Register",
+                    use_container_width=True
+                ):
+
                     st.session_state["show_login"] = False
                     st.rerun()
 
             st.divider()
+
+            # ==================================
+            # REGISTRATION MESSAGE
+            # ==================================
 
             if st.session_state["registration_message"]:
 
@@ -171,14 +194,21 @@ def show_authentication():
 
                 st.session_state["registration_message"] = ""
 
+            # ==================================
+            # LOGIN FORM
+            # ==================================
+
             if st.session_state["show_login"]:
 
                 st.subheader("Welcome Back")
+
                 st.caption("Log in to your account.")
 
                 with st.form("login_form"):
 
-                    username = st.text_input("Username")
+                    username = st.text_input(
+                        "Username"
+                    )
 
                     password = st.text_input(
                         "Password",
@@ -208,6 +238,7 @@ def show_authentication():
                             if user:
 
                                 st.session_state["authenticated"] = True
+
                                 st.session_state["current_user"] = user
 
                                 st.rerun()
@@ -218,14 +249,21 @@ def show_authentication():
                                     "Invalid username or password."
                                 )
 
+            # ==================================
+            # REGISTRATION FORM
+            # ==================================
+
             else:
 
                 st.subheader("Register Account")
-                st.caption("Create your account.")
+
+                st.caption("Create your teacher account.")
 
                 with st.form("register_form"):
 
-                    username = st.text_input("Username")
+                    username = st.text_input(
+                        "Username"
+                    )
 
                     password = st.text_input(
                         "Create Password",
@@ -246,11 +284,21 @@ def show_authentication():
 
                         if not username or not password or not confirm_password:
 
-                            st.warning("Please complete all fields.")
+                            st.warning(
+                                "Please complete all fields."
+                            )
 
                         elif password != confirm_password:
 
-                            st.error("Passwords do not match.")
+                            st.error(
+                                "Passwords do not match."
+                            )
+
+                        elif len(username.strip()) < 3:
+
+                            st.error(
+                                "Username must be at least 3 characters."
+                            )
 
                         elif len(password) < 8:
 
@@ -282,10 +330,16 @@ def show_authentication():
     return False
 
 
+# ==========================================
+# LOGOUT
+# ==========================================
+
 def logout():
 
     st.session_state["authenticated"] = False
+
     st.session_state["current_user"] = None
+
     st.session_state["show_login"] = True
 
     st.rerun()
