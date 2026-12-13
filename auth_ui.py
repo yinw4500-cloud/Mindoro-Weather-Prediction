@@ -35,7 +35,7 @@ def show_authentication():
                 rgba(0, 0, 0, 0.40),
                 rgba(0, 0, 0, 0.55)
             ),
-            url("https://commons.wikimedia.org/wiki/Special:FilePath/Mountain_of_Mindoro_Philippines.jpg");
+            url("https://commons.wikimedia.org/wiki/Special:FilePath/Mount_Halcon.jpg");
 
         background-size: cover;
         background-position: center;
@@ -47,48 +47,42 @@ def show_authentication():
         background: transparent;
     }
 
-    /* Solid black panel */
-    div[data-testid="stVerticalBlockBorderWrapper"] {
+    /* SOLID BLACK LOGIN PANEL */
+    .st-key-auth_panel {
         background: #000000 !important;
         background-color: #000000 !important;
-        border: 1px solid #444444 !important;
+        background-image: none !important;
+        padding: 25px !important;
+        border: 2px solid #444444 !important;
         border-radius: 15px !important;
-        padding: 20px !important;
         opacity: 1 !important;
     }
 
-    div[data-testid="stVerticalBlockBorderWrapper"] > div {
-        background: #000000 !important;
-        background-color: #000000 !important;
+    .st-key-auth_panel p,
+    .st-key-auth_panel h1,
+    .st-key-auth_panel h2,
+    .st-key-auth_panel h3,
+    .st-key-auth_panel label,
+    .st-key-auth_panel [data-testid="stWidgetLabel"] {
+        color: white !important;
     }
 
-    /* White text */
-    div[data-testid="stVerticalBlockBorderWrapper"] h1,
-    div[data-testid="stVerticalBlockBorderWrapper"] h2,
-    div[data-testid="stVerticalBlockBorderWrapper"] h3,
-    div[data-testid="stVerticalBlockBorderWrapper"] p,
-    div[data-testid="stVerticalBlockBorderWrapper"] label,
-    div[data-testid="stVerticalBlockBorderWrapper"] [data-testid="stWidgetLabel"] {
-        color: #ffffff !important;
+    /* INPUT FIELDS */
+    .st-key-auth_panel input {
+        background-color: white !important;
+        color: black !important;
+        -webkit-text-fill-color: black !important;
     }
 
-    /* Input fields */
-    div[data-testid="stVerticalBlockBorderWrapper"] input {
-        background-color: #ffffff !important;
-        color: #000000 !important;
-        -webkit-text-fill-color: #000000 !important;
-        border: 1px solid #aaaaaa !important;
-    }
-
-    /* Buttons */
-    div[data-testid="stVerticalBlockBorderWrapper"] button {
+    /* BUTTONS */
+    .st-key-auth_panel button {
         background-color: #245c43 !important;
-        color: #ffffff !important;
+        color: white !important;
         border: none !important;
     }
 
-    div[data-testid="stVerticalBlockBorderWrapper"] button p {
-        color: #ffffff !important;
+    .st-key-auth_panel button p {
+        color: white !important;
     }
 
     </style>
@@ -113,7 +107,7 @@ def show_authentication():
 
     with center:
 
-        with st.container(border=True):
+        with st.container(key="auth_panel"):
 
             st.markdown("""
             <h2 style="text-align:center; color:white;">
