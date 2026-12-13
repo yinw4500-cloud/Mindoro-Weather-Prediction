@@ -1,6 +1,6 @@
 
 import os
-import base64
+import re
 import joblib
 import streamlit as st
 import pandas as pd
@@ -8,10 +8,6 @@ import pandas as pd
 from auth_ui import show_authentication, logout
 from auth import change_password
 
-
-# ==========================================
-# PAGE CONFIGURATION
-# ==========================================
 
 st.set_page_config(
     page_title="Mindoro Weather Prediction",
@@ -21,7 +17,7 @@ st.set_page_config(
 
 
 # ==========================================
-# FILE PATHS
+# FILE LOCATIONS
 # ==========================================
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -41,112 +37,6 @@ MODEL_CANDIDATES = [
     os.path.join(BASE_DIR, "weather_model.pkl")
 ]
 
-BG_FILE = os.path.join(
-    BASE_DIR,
-    "mindoro_background.png"
-)
-
-
-# ==========================================
-# BACKGROUND IMAGE AND DESIGN
-# ==========================================
-
-def set_background():
-
-    if os.path.exists(BG_FILE):
-
-        with open(BG_FILE, "rb") as image_file:
-
-            encoded_image = base64.b64encode(
-                image_file.read()
-            ).decode()
-
-        st.markdown(
-            f"""
-            <style>
-
-            /* Main background */
-
-            .stApp {{
-                background-image:
-                    url("data:image/png;base64,{encoded_image}");
-
-                background-size: cover;
-                background-position: center;
-                background-repeat: no-repeat;
-                background-attachment: fixed;
-            }}
-
-            /* Main content panel */
-
-            [data-testid="stMainBlockContainer"] {{
-                background-color: #FFFFFF;
-                border-radius: 16px;
-                padding: 30px;
-                margin-top: 20px;
-                margin-bottom: 20px;
-            }}
-
-            /* Sidebar */
-
-            [data-testid="stSidebar"] {{
-                background-color: #FFFFFF;
-            }}
-
-            /* Sidebar text */
-
-            [data-testid="stSidebar"] * {{
-                color: #1F2937;
-            }}
-
-            /* Main text */
-
-            .stApp {{
-                color: #1F2937;
-            }}
-
-            /* Headings */
-
-            h1, h2, h3 {{
-                color: #163A5F;
-            }}
-
-            /* Buttons */
-
-            .stButton > button {{
-                border-radius: 8px;
-                font-weight: 600;
-            }}
-
-            /* Metrics */
-
-            [data-testid="stMetric"] {{
-                background-color: #F1F7FC;
-                padding: 15px;
-                border-radius: 10px;
-            }}
-
-            </style>
-            """,
-            unsafe_allow_html=True
-        )
-
-    else:
-
-        st.warning(
-            "Background image not found. "
-            "Please add mindoro_background.png "
-            "beside app.py."
-        )
-
-
-set_background()
-
-
-# ==========================================
-# FEATURES
-# ==========================================
-
 FEATURES = [
     "T2M",
     "T2M_MAX",
@@ -158,10 +48,10 @@ FEATURES = [
 
 
 # ==========================================
-# MINDORO LOCATIONS
+# ALL 26 MINDORO LOCATIONS
 # ==========================================
 
-MINDORO_LOCATIONS = [
+OCCIDENTAL_MINDORO = [
     "Abra de Ilog",
     "Calintaan",
     "Looc",
@@ -172,7 +62,10 @@ MINDORO_LOCATIONS = [
     "Rizal",
     "Sablayan",
     "San Jose",
-    "Santa Cruz",
+    "Santa Cruz"
+]
+
+ORIENTAL_MINDORO = [
     "Baco",
     "Bansud",
     "Bongabong",
@@ -190,18 +83,19 @@ MINDORO_LOCATIONS = [
     "Victoria"
 ]
 
+ALL_MINDORO_LOCATIONS = (
+    OCCIDENTAL_MINDORO + ORIENTAL_MINDORO
+)
+
 
 # ==========================================
-# FILE DETECTION
+# FILE CHECKING
 # ==========================================
 
 def find_file(candidates):
-
     for path in candidates:
-
         if os.path.isfile(path):
             return path
-
     return None
 
 
@@ -211,43 +105,38 @@ MODEL_FILE = find_file(MODEL_CANDIDATES)
 
 
 # ==========================================
-# LOAD DATASET
+# DATA LOADING
 # ==========================================
 
 @st.cache_data
 def load_data(path):
-
     df = pd.read_csv(path)
-
-    df.columns = df.columns.str.strip()
-
-    if "date" in df.columns:
-
-        df["date"] = pd.to_datetime(
-            df["date"],
-            errors="coerce"
-        )
 
     return df
 
 
-# ==========================================
-# LOAD MODEL
-# ==========================================
-
 @st.cache_resource
 def load_model(path):
-
     return joblib.load(path)
 
 
-# ==========================================
-# NORMALIZE LOCATION COLUMN
-# ==========================================
+def normalize_location_name(name):
+
+    name = str(name).strip().lower()
+
+    name = re.sub(r"\s+", " ", name)
+
+    aliases = {
+        "calapan": "calapan city",
+        "sta cruz": "santa cruz",
+        "sta. cruz": "santa cruz",
+        "abra de ilog": "abra de ilog"
+    }
+
+    return aliases.get(name, name)
+
 
 def normalize_location_column(df):
-
-    df.columns = df.columns.str.strip()
 
     possible_names = [
         "location",
@@ -260,138 +149,67 @@ def normalize_location_column(df):
     ]
 
     for name in possible_names:
-
         if name in df.columns:
-
-            df = df.rename(
-                columns={name: "location"}
-            )
-
+            df = df.rename(columns={name: "location"})
             break
 
-    if "location" not in df.columns:
+    if "location" in df.columns:
 
-        raise ValueError(
-            "The dataset does not contain a location column."
+        df["location"] = (
+            df["location"]
+            .astype(str)
+            .str.strip()
         )
 
-    df["location"] = (
-        df["location"]
-        .astype("string")
-        .str.strip()
-    )
-
-    df = df.dropna(
-        subset=["location"]
-    ).copy()
+        df["_location_key"] = (
+            df["location"]
+            .apply(normalize_location_name)
+        )
 
     return df
 
 
 # ==========================================
-# WEATHER CONDITION
+# WEATHER CONDITION LABEL
 # ==========================================
 
-def get_weather_condition(prediction, values):
+def get_weather_condition(model, values):
 
-    prediction = int(prediction)
+    input_data = pd.DataFrame(
+        [values],
+        columns=FEATURES
+    )
 
-    if prediction == 1:
+    probabilities = model.predict_proba(input_data)[0]
 
-        return "🌧️ Rainy"
+    classes = list(model.classes_)
 
-    humidity = values["RH2M"]
-    temperature = values["T2M"]
-    rainfall = values["PRECTOTCORR"]
+    if 1 in classes:
+        rain_probability = probabilities[classes.index(1)]
+    else:
+        rain_probability = 0
 
-    if rainfall > 0.5 or humidity >= 85:
+    rain_percentage = rain_probability * 100
 
-        return "☁️ Cloudy"
+    if rain_probability >= 0.50:
 
-    elif temperature >= 30 and humidity < 75:
+        condition = "Rainy"
+        icon = "🌧️"
+        description = "Rain is likely tomorrow."
 
-        return "☀️ Sunny"
+    elif values["RH2M"] >= 75:
+
+        condition = "Cloudy"
+        icon = "☁️"
+        description = "Rain is less likely, but humidity is high."
 
     else:
 
-        return "☁️ Cloudy"
+        condition = "Sunny"
+        icon = "☀️"
+        description = "Rain is less likely based on the model."
 
-
-# ==========================================
-# CHANGE PASSWORD
-# ==========================================
-
-def show_change_password(user):
-
-    st.subheader("Change Password")
-
-    st.write(
-        "Update your account password below."
-    )
-
-    with st.form("change_password_form"):
-
-        current_password = st.text_input(
-            "Current Password",
-            type="password"
-        )
-
-        new_password = st.text_input(
-            "New Password",
-            type="password"
-        )
-
-        confirm_password = st.text_input(
-            "Confirm New Password",
-            type="password"
-        )
-
-        submitted = st.form_submit_button(
-            "Update Password",
-            use_container_width=True
-        )
-
-        if submitted:
-
-            if not current_password or not new_password or not confirm_password:
-
-                st.warning(
-                    "Please complete all fields."
-                )
-
-            elif new_password != confirm_password:
-
-                st.error(
-                    "New passwords do not match."
-                )
-
-            elif len(new_password) < 8:
-
-                st.error(
-                    "Password must contain at least 8 characters."
-                )
-
-            elif new_password == current_password:
-
-                st.warning(
-                    "Your new password must be different."
-                )
-
-            else:
-
-                success, message = change_password(
-                    user["id"],
-                    current_password,
-                    new_password
-                )
-
-                if success:
-
-                    st.success(message)
-
-                else:
-
-                    st.error(message)
+    return condition, icon, description, rain_percentage
 
 
 # ==========================================
@@ -403,132 +221,111 @@ def show_dashboard(df):
     st.title("🌦️ Mindoro Weather Dashboard")
 
     st.write(
-        "Welcome to Mindoro Weather Predictions. "
-        "This dashboard provides an overview of weather "
-        "records across the island of Mindoro."
+        "Welcome to the Mindoro Weather Prediction System. "
+        "Explore weather records and information across "
+        "Occidental and Oriental Mindoro."
     )
 
     total_records = len(df)
 
-    total_locations = df["location"].nunique()
+    total_locations = (
+        df["_location_key"].nunique()
+        if "_location_key" in df.columns
+        else 0
+    )
+
+    available_features = len([
+        f for f in FEATURES if f in df.columns
+    ])
 
     col1, col2, col3 = st.columns(3)
 
-    col1.metric(
-        "Total Weather Records",
-        f"{total_records:,}"
-    )
-
-    col2.metric(
-        "Total Locations",
-        f"{total_locations:,}"
-    )
-
-    col3.metric(
-        "Available Weather Features",
-        len([
-            f for f in FEATURES
-            if f in df.columns
-        ])
-    )
+    col1.metric("Total Weather Records", f"{total_records:,}")
+    col2.metric("Locations in Dataset", total_locations)
+    col3.metric("Weather Features", available_features)
 
     st.divider()
-
-    # ALGORITHM SECTION
-
-    st.subheader("🤖 Algorithm Used")
-
-    st.markdown("""
-    ### Random Forest Classifier
-
-    Random Forest is a supervised machine learning
-    algorithm that uses multiple decision trees
-    to make predictions.
-
-    It analyzes different weather conditions
-    to predict whether rain will occur tomorrow.
-    """)
-
-    st.markdown("**Weather Features Used:**")
-
-    feature_col1, feature_col2 = st.columns(2)
-
-    with feature_col1:
-
-        st.markdown("""
-        - 🌡️ Average Temperature (T2M)
-        - 🌡️ Maximum Temperature (T2M_MAX)
-        - 🌡️ Minimum Temperature (T2M_MIN)
-        """)
-
-    with feature_col2:
-
-        st.markdown("""
-        - 💧 Relative Humidity (RH2M)
-        - 🌧️ Precipitation (PRECTOTCORR)
-        - 💨 Wind Speed (WS10M)
-        """)
-
-    st.markdown("**Prediction Output:**")
-
-    result_col1, result_col2 = st.columns(2)
-
-    with result_col1:
-
-        st.warning("🌧️ Rain")
-
-    with result_col2:
-
-        st.success("☀️ No Rain")
-
-    st.caption(
-        "The Random Forest model predicts rain or no rain. "
-        "Sunny and Cloudy are additional display categories "
-        "estimated using the weather values."
-    )
-
-    st.divider()
-
-    # DATASET PREVIEW
 
     st.subheader("Weather Dataset Preview")
 
-    preview = (
-        df.groupby(
-            "location",
+    if "location" in df.columns:
+
+        preview = df.groupby(
+            "_location_key",
             group_keys=False
+        ).head(2)
+
+        st.caption(
+            "Showing up to two sample records per location."
         )
-        .head(2)
-    )
 
-    st.dataframe(
-        preview,
-        use_container_width=True,
-        hide_index=True
-    )
+        st.dataframe(
+            preview.drop(columns=["_location_key"]),
+            use_container_width=True,
+            hide_index=True
+        )
 
-    # WEATHER RECORDS BY LOCATION
+    else:
+        st.dataframe(df.head(10), use_container_width=True)
+
+    st.divider()
 
     st.subheader("Weather Records by Location")
 
-    location_counts = (
-        df["location"]
-        .value_counts()
-        .sort_values(ascending=False)
-    )
+    if "location" in df.columns:
 
-    st.bar_chart(location_counts)
+        counts = df["location"].value_counts()
 
-    if "date" in df.columns:
+        st.bar_chart(counts)
 
-        valid_dates = df["date"].dropna()
+    st.divider()
 
-        if not valid_dates.empty:
+    st.subheader("Mindoro Location Verification")
 
-            st.caption(
-                f"Dataset coverage: "
-                f"{valid_dates.min().date()} "
-                f"to {valid_dates.max().date()}"
+    if "location" in df.columns:
+
+        available = set(df["_location_key"].unique())
+
+        verification = []
+
+        for location in ALL_MINDORO_LOCATIONS:
+
+            key = normalize_location_name(location)
+
+            count = int(
+                (df["_location_key"] == key).sum()
+            )
+
+            verification.append({
+                "Location": location,
+                "Province": (
+                    "Occidental Mindoro"
+                    if location in OCCIDENTAL_MINDORO
+                    else "Oriental Mindoro"
+                ),
+                "Weather Records": count,
+                "Status": (
+                    "Available" if count > 0 else "Missing"
+                )
+            })
+
+        verification_df = pd.DataFrame(verification)
+
+        st.dataframe(
+            verification_df,
+            use_container_width=True,
+            hide_index=True
+        )
+
+        missing_count = sum(
+            1 for item in verification
+            if item["Weather Records"] == 0
+        )
+
+        if missing_count:
+            st.warning(
+                f"{missing_count} locations have no matching "
+                "records in the loaded dataset."
             )
 
 
@@ -541,16 +338,12 @@ def show_prediction(df, model):
     st.title("🌤️ Weather Prediction")
 
     st.write(
-        "Select a Mindoro location and enter weather "
-        "information to generate a prediction."
+        "Select a Mindoro location and enter weather information "
+        "to predict the possible weather condition for tomorrow."
     )
 
     if model is None:
-
-        st.error(
-            "The trained weather model could not be loaded."
-        )
-
+        st.error("Weather model could not be loaded.")
         return
 
     missing_features = [
@@ -559,78 +352,55 @@ def show_prediction(df, model):
     ]
 
     if missing_features:
-
         st.error(
-            "Missing required features: "
+            "Missing dataset features: "
             + ", ".join(missing_features)
         )
-
         return
 
-    locations = sorted(
-        df["location"].dropna().unique().tolist(),
-        key=str.casefold
-    )
-
-    if not locations:
-
-        st.error(
-            "No locations were found in the dataset."
-        )
-
+    if "location" not in df.columns:
+        st.error("The dataset has no location column.")
         return
 
-    default_index = next(
-        (
-            i for i, location in enumerate(locations)
-            if location.casefold() == "san jose"
-        ),
-        0
-    )
+    available_keys = set(df["_location_key"].unique())
 
+    # Keep all 26 locations in the dropdown.
     selected_location = st.selectbox(
         "Select Mindoro Location",
-        locations,
-        index=default_index
+        ALL_MINDORO_LOCATIONS
     )
 
+    selected_key = normalize_location_name(selected_location)
+
     location_data = df[
-        df["location"].str.casefold()
-        == selected_location.strip().casefold()
+        df["_location_key"] == selected_key
     ].copy()
 
     if location_data.empty:
 
-        st.error(
-            f"No weather records were found for {selected_location}."
+        st.warning(
+            f"No weather records were found for {selected_location}. "
+            "Please check your CSV dataset."
         )
-
-        st.write("Available locations:")
-
-        st.write(locations)
 
         return
 
     if "date" in location_data.columns:
 
-        location_data = location_data.sort_values(
-            "date"
+        location_data["date"] = pd.to_datetime(
+            location_data["date"],
+            errors="coerce"
         )
+
+        location_data = location_data.sort_values("date")
 
     latest_record = location_data.iloc[-1]
 
-    st.success(
-        f"Found {len(location_data):,} weather records "
-        f"for {selected_location}."
-    )
-
-    st.subheader(
-        f"Weather Information: {selected_location}"
-    )
+    st.subheader(f"Weather Information: {selected_location}")
 
     st.caption(
-        "Values are initially taken from the latest "
-        "available weather record."
+        "Values are automatically filled using the latest "
+        "available weather record for this location."
     )
 
     labels = {
@@ -638,7 +408,7 @@ def show_prediction(df, model):
         "T2M_MAX": "Maximum Temperature (°C)",
         "T2M_MIN": "Minimum Temperature (°C)",
         "RH2M": "Relative Humidity (%)",
-        "PRECTOTCORR": "Corrected Precipitation (mm)",
+        "PRECTOTCORR": "Precipitation (mm)",
         "WS10M": "Wind Speed (m/s)"
     }
 
@@ -664,64 +434,52 @@ def show_prediction(df, model):
                     labels[feature],
                     value=float(default_value),
                     format="%.2f",
-                    key=f"prediction_{feature}"
+                    key=f"prediction_{selected_key}_{feature}"
                 )
 
-        predict_button = st.form_submit_button(
+        submitted = st.form_submit_button(
             "Generate Weather Prediction",
             use_container_width=True
         )
 
-    if predict_button:
+    if submitted:
 
         try:
 
-            input_data = pd.DataFrame(
-                [values],
-                columns=FEATURES
-            )
-
-            prediction = model.predict(
-                input_data
-            )[0]
-
-            condition = get_weather_condition(
-                prediction,
-                values
+            condition, icon, description, probability = (
+                get_weather_condition(model, values)
             )
 
             st.divider()
 
-            st.subheader("Prediction Result")
+            st.subheader("Tomorrow's Predicted Weather")
 
-            st.markdown(
-                f"## {condition}"
+            st.success(
+                f"{icon} {condition}"
             )
 
-            if int(prediction) == 1:
+            st.markdown(
+                f"### {icon} {condition} Weather"
+            )
 
-                st.warning(
-                    "The model predicts that rain may occur tomorrow."
-                )
+            st.write(description)
 
-            else:
-
-                st.success(
-                    "The model predicts that rain is unlikely tomorrow."
-                )
+            st.metric(
+                "Probability of Rain",
+                f"{probability:.2f}%"
+            )
 
             st.caption(
-                "Sunny and Cloudy are estimated display categories "
-                "based on the entered temperature, humidity, "
-                "and precipitation. The trained model itself "
-                "only predicts rain or no rain."
+                "The Rain Probability comes from the trained "
+                "machine learning model. Sunny and Cloudy are "
+                "estimated labels based on humidity when rain "
+                "is not predicted. They are not separate model classes."
             )
 
         except Exception as error:
 
-            st.error(
-                f"Prediction failed: {error}"
-            )
+            st.error("Unable to generate prediction.")
+            st.exception(error)
 
 
 # ==========================================
@@ -733,18 +491,17 @@ def show_analytics(df):
     st.title("📊 Weather Analytics")
 
     st.write(
-        "Explore weather information and trends across Mindoro."
+        "Explore weather patterns and compare locations "
+        "across Mindoro."
     )
 
-    st.subheader("Location Comparison")
+    if "location" in df.columns:
 
-    location_counts = (
-        df["location"]
-        .value_counts()
-        .sort_values(ascending=False)
-    )
+        st.subheader("Weather Records by Location")
 
-    st.bar_chart(location_counts)
+        counts = df["location"].value_counts()
+
+        st.bar_chart(counts)
 
     numeric_features = [
         feature for feature in FEATURES
@@ -752,9 +509,7 @@ def show_analytics(df):
     ]
 
     if not numeric_features:
-
-        st.warning("No numeric weather features found.")
-
+        st.warning("No numeric weather features available.")
         return
 
     st.divider()
@@ -766,15 +521,17 @@ def show_analytics(df):
         numeric_features
     )
 
-    averages = (
-        df.groupby("location")[selected_feature]
-        .mean()
-        .sort_values(ascending=False)
-    )
+    if "location" in df.columns:
 
-    st.bar_chart(averages)
+        averages = (
+            df.groupby("location")[selected_feature]
+            .mean()
+            .sort_values(ascending=False)
+        )
 
-    st.write("Weather Feature Summary")
+        st.bar_chart(averages)
+
+    st.subheader("Weather Feature Summary")
 
     st.dataframe(
         df[numeric_features].describe(),
@@ -787,25 +544,26 @@ def show_analytics(df):
 
         st.subheader("Weather Trends Over Time")
 
-        trend_feature = st.selectbox(
-            "Choose a feature for the trend",
+        feature = st.selectbox(
+            "Choose Weather Feature",
             numeric_features,
-            key="trend_feature"
+            key="analytics_trend"
         )
 
-        trend_data = df[
-            ["date", trend_feature]
-        ].dropna()
+        trend = df[["date", feature]].copy()
 
-        trend_data = trend_data.sort_values(
-            "date"
+        trend["date"] = pd.to_datetime(
+            trend["date"],
+            errors="coerce"
         )
 
-        trend_data = trend_data.set_index(
-            "date"
-        )
+        trend = trend.dropna().sort_values("date")
 
-        st.line_chart(trend_data)
+        if not trend.empty:
+
+            trend = trend.set_index("date")
+
+            st.line_chart(trend)
 
 
 # ==========================================
@@ -817,30 +575,37 @@ def show_weather_records(df):
     st.title("📋 Weather Records")
 
     st.write(
-        "View, search, and filter the weather records "
-        "stored in the dataset."
+        "Search, filter, and download weather records "
+        "from your Mindoro dataset."
     )
 
     filtered_df = df.copy()
 
-    locations = sorted(
-        df["location"].dropna().unique().tolist(),
-        key=str.casefold
-    )
+    if "location" in df.columns:
 
-    selected_locations = st.multiselect(
-        "Select Locations",
-        locations,
-        default=locations
-    )
+        locations = ALL_MINDORO_LOCATIONS
 
-    filtered_df = filtered_df[
-        filtered_df["location"].str.casefold().isin(
-            [x.casefold() for x in selected_locations]
+        selected_locations = st.multiselect(
+            "Select Locations",
+            locations,
+            default=locations
         )
-    ]
 
-    if "date" in df.columns:
+        selected_keys = [
+            normalize_location_name(location)
+            for location in selected_locations
+        ]
+
+        filtered_df = filtered_df[
+            filtered_df["_location_key"].isin(selected_keys)
+        ]
+
+    if "date" in filtered_df.columns:
+
+        filtered_df["date"] = pd.to_datetime(
+            filtered_df["date"],
+            errors="coerce"
+        )
 
         valid_dates = filtered_df["date"].dropna()
 
@@ -882,6 +647,11 @@ def show_weather_records(df):
                 & (filtered_df["date"].dt.date <= end_date)
             ]
 
+    filtered_df = filtered_df.drop(
+        columns=["_location_key"],
+        errors="ignore"
+    )
+
     st.divider()
 
     st.metric(
@@ -906,6 +676,80 @@ def show_weather_records(df):
         mime="text/csv",
         use_container_width=True
     )
+
+
+# ==========================================
+# CHANGE PASSWORD
+# ==========================================
+
+def show_change_password(user):
+
+    st.subheader("🔐 Change Password")
+
+    st.write(
+        "Update your account password using the form below."
+    )
+
+    with st.form("change_password_form"):
+
+        current_password = st.text_input(
+            "Current Password",
+            type="password"
+        )
+
+        new_password = st.text_input(
+            "New Password",
+            type="password"
+        )
+
+        confirm_password = st.text_input(
+            "Confirm New Password",
+            type="password"
+        )
+
+        submitted = st.form_submit_button(
+            "Update Password",
+            use_container_width=True
+        )
+
+        if submitted:
+
+            if not all([
+                current_password,
+                new_password,
+                confirm_password
+            ]):
+
+                st.warning("Please complete all fields.")
+
+            elif new_password != confirm_password:
+
+                st.error("New passwords do not match.")
+
+            elif len(new_password) < 8:
+
+                st.error(
+                    "Password must contain at least 8 characters."
+                )
+
+            elif new_password == current_password:
+
+                st.warning(
+                    "Your new password must be different."
+                )
+
+            else:
+
+                success, message = change_password(
+                    user["id"],
+                    current_password,
+                    new_password
+                )
+
+                if success:
+                    st.success(message)
+                else:
+                    st.error(message)
 
 
 # ==========================================
@@ -949,15 +793,10 @@ def show_account(user):
 
 def main():
 
-    # AUTHENTICATION
-
     if not show_authentication():
-
         st.stop()
 
-    user = st.session_state.get(
-        "current_user"
-    )
+    user = st.session_state.get("current_user")
 
     if not user:
 
@@ -966,62 +805,43 @@ def main():
         )
 
         logout()
-
         st.stop()
 
-    # DATASET
+    # Find dataset.
 
-    if DATA_FILE:
+    selected_data_file = DATA_FILE or GZ_FILE
 
-        selected_data_file = DATA_FILE
+    if not selected_data_file:
 
-    elif GZ_FILE:
+        st.error("Weather dataset not found.")
 
-        selected_data_file = GZ_FILE
-
-    else:
-
-        st.error(
-            "Weather dataset not found."
-        )
-
-        st.write("Expected locations:")
+        st.write("Expected dataset locations:")
 
         for path in DATA_CANDIDATES + GZ_CANDIDATES:
-
             st.code(path)
 
         st.stop()
 
-    # MODEL
+    # Find model.
 
     if not MODEL_FILE:
 
-        st.error(
-            "Trained weather model not found."
-        )
+        st.error("Trained weather model not found.")
 
         for path in MODEL_CANDIDATES:
-
             st.code(path)
 
         st.stop()
 
-    # LOAD FILES
+    # Load dataset and model.
 
     try:
 
-        df = load_data(
-            selected_data_file
-        )
+        df = load_data(selected_data_file)
 
-        df = normalize_location_column(
-            df
-        )
+        df = normalize_location_column(df)
 
-        model = load_model(
-            MODEL_FILE
-        )
+        model = load_model(MODEL_FILE)
 
     except Exception as error:
 
@@ -1030,26 +850,26 @@ def main():
         )
 
         st.exception(error)
-
         st.stop()
 
     if df.empty:
 
+        st.error("The weather dataset is empty.")
+        st.stop()
+
+    if "location" not in df.columns:
+
         st.error(
-            "The weather dataset is empty."
+            "The dataset does not contain a location column."
         )
 
         st.stop()
 
-    # ======================================
-    # SIDEBAR NAVIGATION
-    # ======================================
+    # SIDEBAR
 
     with st.sidebar:
 
-        st.title(
-            "🌦️ Mindoro Weather"
-        )
+        st.title("🌦️ Mindoro Weather")
 
         st.write("Welcome!")
 
@@ -1087,9 +907,7 @@ def main():
 
             logout()
 
-    # ======================================
-    # PAGE ROUTING
-    # ======================================
+    # PAGE NAVIGATION
 
     if page == "Dashboard":
 
@@ -1112,10 +930,5 @@ def main():
         show_account(user)
 
 
-# ==========================================
-# RUN APPLICATION
-# ==========================================
-
 if __name__ == "__main__":
-
     main()
