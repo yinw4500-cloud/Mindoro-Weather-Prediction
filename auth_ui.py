@@ -47,9 +47,9 @@ def show_authentication():
         background: transparent;
     }
 
-    /* SOLID BLACK LOGIN PANEL */
+ 
     .st-key-auth_panel {
-        background: #000000 !important;
+        background: #green !important;
         background-color: #000000 !important;
         background-image: none !important;
         padding: 25px !important;
