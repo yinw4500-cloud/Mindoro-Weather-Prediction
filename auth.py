@@ -251,7 +251,43 @@ def set_user_status(user_id, active):
 
     connection.close()
 
-    return changed > 0
+   def change_password(user_id, current_password, new_password):
+    if len(new_password) < 8:
+        return False, "New password must be at least 8 characters."
+
+    connection = get_connection()
+
+    user = connection.execute("""
+        SELECT password_hash, salt
+        FROM users
+        WHERE id = ?
+    """, (user_id,)).fetchone()
+
+    if not user:
+        connection.close()
+        return False, "User account not found."
+
+    current_hash, _ = hash_password(
+        current_password,
+        user["salt"]
+    )
+
+    if not hmac.compare_digest(current_hash, user["password_hash"]):
+        connection.close()
+        return False, "Current password is incorrect."
+
+    new_hash, new_salt = hash_password(new_password)
+
+    connection.execute("""
+        UPDATE users
+        SET password_hash = ?, salt = ?
+        WHERE id = ?
+    """, (new_hash, new_salt, user_id))
+
+    connection.commit()
+    connection.close()
+
+    return True, "Password changed successfully."
 
 
 initialize_database()
