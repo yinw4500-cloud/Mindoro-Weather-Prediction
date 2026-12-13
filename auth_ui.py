@@ -67,14 +67,14 @@ def show_authentication():
         color: white !important;
     }
 
-    /* INPUT FIELDS */
+ 
     .st-key-auth_panel input {
         background-color: white !important;
         color: black !important;
         -webkit-text-fill-color: black !important;
     }
 
-    /* BUTTONS */
+
     .st-key-auth_panel button {
         background-color: #245c43 !important;
         color: white !important;
