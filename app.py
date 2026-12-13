@@ -9,7 +9,7 @@ from auth import change_password
 
 
 st.set_page_config(
-    page_title="Mindoro Weather AI",
+    page_title="Mindoro Weather Prediction",
     page_icon="🌦️",
     layout="wide"
 )
@@ -151,7 +151,7 @@ def show_dashboard(df):
     st.title("🌦️ Mindoro Weather Dashboard")
 
     st.write(
-        "Welcome to Mindoro Weather AI. "
+        "Welcome to Mindoro Weather Predictions. "
         "This dashboard provides an overview of weather records "
         "across the island of Mindoro."
     )
