@@ -163,7 +163,7 @@ def show_authentication():
 
                 st.subheader("Welcome Back")
 
-                st.caption("Log in to your teacher account.")
+                st.caption("Log in to your account.")
 
                 with st.form("login_form"):
 
@@ -210,7 +210,7 @@ def show_authentication():
                 st.subheader("Register Account")
 
                 st.caption(
-                    "Create your teacher account."
+                    "Create your account."
                 )
 
                 with st.form("register_form"):
