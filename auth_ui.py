@@ -27,57 +27,52 @@ def show_authentication():
     if st.session_state["authenticated"]:
         return True
 
-    st.markdown("""
-    <style>
-    .stApp {
-        background:
-            linear-gradient(
-                rgba(0, 0, 0, 0.45),
-                rgba(0, 0, 0, 0.60)
-            ),
-            url("https://commons.wikimedia.org/wiki/Special:FilePath/Mount_Halcon.jpg");
+    
+st.markdown("""
+<style>
+.stApp {
+    background:
+        linear-gradient(rgba(0,0,0,0.45), rgba(0,0,0,0.45)),
+        url("https://commons.wikimedia.org/wiki/Special:FilePath/Mount_Halcon.jpg");
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+}
 
-        background-size: cover;
-        background-position: center;
-        background-repeat: no-repeat;
-        background-attachment: fixed;
-    }
+/* Solid black login panel */
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    background-color: #000000 !important;
+    background: #000000 !important;
+    opacity: 1 !important;
+    border: 1px solid #444444 !important;
+    border-radius: 15px !important;
+    padding: 25px !important;
+}
 
-    [data-testid="stHeader"] {
-        background: transparent;
-    }
+/* White panel text */
+div[data-testid="stVerticalBlockBorderWrapper"] p,
+div[data-testid="stVerticalBlockBorderWrapper"] h1,
+div[data-testid="stVerticalBlockBorderWrapper"] h2,
+div[data-testid="stVerticalBlockBorderWrapper"] h3,
+div[data-testid="stVerticalBlockBorderWrapper"] label {
+    color: #ffffff !important;
+}
 
-    [data-testid="stVerticalBlockBorderWrapper"] {
-        background-color: #000000 !important;
-        border: 1px solid #555555;
-        border-radius: 15px;
-        padding: 20px;
-    }
+/* White input fields */
+div[data-testid="stVerticalBlockBorderWrapper"] input {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+}
 
-    [data-testid="stVerticalBlockBorderWrapper"] h1,
-    [data-testid="stVerticalBlockBorderWrapper"] h2,
-    [data-testid="stVerticalBlockBorderWrapper"] h3,
-    [data-testid="stVerticalBlockBorderWrapper"] p,
-    [data-testid="stVerticalBlockBorderWrapper"] label,
-    [data-testid="stVerticalBlockBorderWrapper"] [data-testid="stWidgetLabel"] {
-        color: white !important;
-    }
+/* Green buttons */
+div[data-testid="stVerticalBlockBorderWrapper"] button {
+    background-color: #245c43 !important;
+    color: #ffffff !important;
+}
+</style>
+""", unsafe_allow_html=True)
 
-    [data-testid="stVerticalBlockBorderWrapper"] input {
-        background-color: white !important;
-        color: black !important;
-        -webkit-text-fill-color: black !important;
-    }
-
-    [data-testid="stVerticalBlockBorderWrapper"] button {
-        background-color: #245c43 !important;
-        color: white !important;
-    }
-
-    [data-testid="stVerticalBlockBorderWrapper"] button p {
-        color: white !important;
-    }
-    </style>
     """, unsafe_allow_html=True)
 
     st.markdown("")
