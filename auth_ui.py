@@ -169,7 +169,7 @@ def show_authentication():
                 st.subheader("Create Your Account")
 
                 st.caption(
-                    "Register your teacher account to access Mindoro Weather Predictions."
+                    "Register your account to access Mindoro Weather Predictions."
                 )
 
                 username = st.text_input(
