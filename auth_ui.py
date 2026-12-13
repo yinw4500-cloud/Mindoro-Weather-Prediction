@@ -44,7 +44,7 @@ def show_authentication():
     st.markdown("")
     st.markdown("")
 
-  left, center, right = st.columns([1, 1.8, 1])
+    left, center, right = st.columns([1, 1.8, 1])
 
     with center:
 
