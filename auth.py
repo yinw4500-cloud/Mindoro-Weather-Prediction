@@ -11,10 +11,8 @@ DATABASE = "database/users.db"
 
 def get_connection():
     os.makedirs("database", exist_ok=True)
-
     connection = sqlite3.connect(DATABASE)
     connection.row_factory = sqlite3.Row
-
     return connection
 
 
@@ -24,12 +22,12 @@ def initialize_database():
     connection.execute("""
         CREATE TABLE IF NOT EXISTS users (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            full_name TEXT NOT NULL,
-            email TEXT NOT NULL UNIQUE,
-            username TEXT NOT NULL UNIQUE,
+            full_name TEXT,
+            email TEXT UNIQUE,
+            username TEXT UNIQUE NOT NULL,
             password_hash TEXT NOT NULL,
             salt TEXT NOT NULL,
-            role TEXT NOT NULL DEFAULT 'user',
+            role TEXT DEFAULT 'user',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             is_active INTEGER DEFAULT 1
         )
@@ -40,39 +38,20 @@ def initialize_database():
 
 
 def hash_password(password, salt=None):
-
     if salt is None:
-        salt = secrets.token_bytes(16)
-        salt_hex = salt.hex()
-    else:
-        salt = bytes.fromhex(salt)
-        salt_hex = salt.hex()
+        salt = secrets.token_hex(16)
 
     password_hash = hashlib.pbkdf2_hmac(
         "sha256",
         password.encode("utf-8"),
-        salt,
+        salt.encode("utf-8"),
         600000
-    )
+    ).hex()
 
-    return password_hash.hex(), salt_hex
+    return password_hash, salt
 
 
-def register_user(*args):
-
-    if len(args) == 2:
-        username, password = args
-        full_name = username
-        email = username.lower() + "@teacher.local"
-
-    elif len(args) == 4:
-        full_name, email, username, password = args
-
-    else:
-        return False, "Invalid registration information."
-
-    full_name = full_name.strip()
-    email = email.strip().lower()
+def register_user(username, password):
     username = username.strip()
 
     if not username or not password:
@@ -82,12 +61,13 @@ def register_user(*args):
         return False, "Username must be 3 to 30 characters."
 
     if not re.fullmatch(r"[A-Za-z0-9_]+", username):
-        return False, "Invalid username."
+        return False, "Username can only contain letters and numbers."
 
     if len(password) < 8:
         return False, "Password must contain at least 8 characters."
 
     password_hash, salt = hash_password(password)
+    email = username.lower() + "@teacher.local"
 
     connection = get_connection()
 
@@ -104,7 +84,7 @@ def register_user(*args):
             )
             VALUES (?, ?, ?, ?, ?, 'user', 1)
         """, (
-            full_name,
+            username,
             email,
             username,
             password_hash,
@@ -112,7 +92,6 @@ def register_user(*args):
         ))
 
         connection.commit()
-
         return True, "Account created successfully!"
 
     except sqlite3.IntegrityError:
@@ -122,9 +101,17 @@ def register_user(*args):
         connection.close()
 
 
-def create_admin(full_name, email, username, password):
+def create_admin(username, password):
+    username = username.strip()
+
+    if not username or not password:
+        return False, "Please complete all fields."
+
+    if len(password) < 8:
+        return False, "Password must contain at least 8 characters."
 
     password_hash, salt = hash_password(password)
+    email = username.lower() + "@admin.local"
 
     connection = get_connection()
 
@@ -141,26 +128,24 @@ def create_admin(full_name, email, username, password):
             )
             VALUES (?, ?, ?, ?, ?, 'admin', 1)
         """, (
-            full_name.strip(),
-            email.strip().lower(),
-            username.strip(),
+            username,
+            email,
+            username,
             password_hash,
             salt
         ))
 
         connection.commit()
-
-        return True, "Administrator account created!"
+        return True, "Admin account created successfully."
 
     except sqlite3.IntegrityError:
-        return False, "Username or email already exists."
+        return False, "Username already exists."
 
     finally:
         connection.close()
 
 
 def authenticate_user(username, password):
-
     connection = get_connection()
 
     user = connection.execute("""
@@ -180,23 +165,22 @@ def authenticate_user(username, password):
         user["salt"]
     )
 
-    if not hmac.compare_digest(
+    if hmac.compare_digest(
         password_hash,
         user["password_hash"]
     ):
-        return None
+        return {
+            "id": user["id"],
+            "full_name": user["full_name"],
+            "email": user["email"],
+            "username": user["username"],
+            "role": user["role"]
+        }
 
-    return {
-        "id": user["id"],
-        "full_name": user["full_name"],
-        "email": user["email"],
-        "username": user["username"],
-        "role": user["role"]
-    }
+    return None
 
 
 def change_password(user_id, current_password, new_password):
-
     if not current_password or not new_password:
         return False, "Please complete all fields."
 
@@ -231,17 +215,11 @@ def change_password(user_id, current_password, new_password):
 
         connection.execute("""
             UPDATE users
-            SET password_hash = ?,
-                salt = ?
+            SET password_hash = ?, salt = ?
             WHERE id = ?
-        """, (
-            new_hash,
-            new_salt,
-            user_id
-        ))
+        """, (new_hash, new_salt, user_id))
 
         connection.commit()
-
         return True, "Password changed successfully!"
 
     finally:
@@ -249,7 +227,6 @@ def change_password(user_id, current_password, new_password):
 
 
 def get_user(user_id):
-
     connection = get_connection()
 
     user = connection.execute("""
@@ -260,12 +237,10 @@ def get_user(user_id):
     """, (user_id,)).fetchone()
 
     connection.close()
-
     return dict(user) if user else None
 
 
 def get_all_users():
-
     connection = get_connection()
 
     users = connection.execute("""
@@ -276,12 +251,10 @@ def get_all_users():
     """).fetchall()
 
     connection.close()
-
     return [dict(user) for user in users]
 
 
 def set_user_status(user_id, active):
-
     connection = get_connection()
 
     cursor = connection.execute("""
@@ -292,9 +265,7 @@ def set_user_status(user_id, active):
     """, (1 if active else 0, user_id))
 
     connection.commit()
-
     changed = cursor.rowcount
-
     connection.close()
 
     return changed > 0
