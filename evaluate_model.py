@@ -29,7 +29,7 @@ def main():
         "WS10M"
     ]
 
-    # Use the final 20% of dates for testing.
+
     dates = sorted(data["date"].unique())
     cutoff = dates[int(len(dates) * 0.80)]
 
@@ -39,7 +39,7 @@ def main():
     X_test = test[features]
     y_test = test["rain_tomorrow"].astype(int)
 
-    # Retrain on earlier dates only.
+
     X_train = train[features]
     y_train = train["rain_tomorrow"].astype(int)
 
@@ -87,7 +87,7 @@ def main():
     plt.savefig("reports/confusion_matrix.png")
     plt.close()
 
-    # Save the model trained on earlier dates.
+  
     os.makedirs("models", exist_ok=True)
     joblib.dump(model, MODEL_FILE)
 
