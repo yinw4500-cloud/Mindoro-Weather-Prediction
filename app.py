@@ -1,5 +1,6 @@
 
 import os
+import base64
 import joblib
 import streamlit as st
 import pandas as pd
@@ -8,12 +9,20 @@ from auth_ui import show_authentication, logout
 from auth import change_password
 
 
+# ==========================================
+# PAGE CONFIGURATION
+# ==========================================
+
 st.set_page_config(
     page_title="Mindoro Weather Prediction",
     page_icon="🌦️",
     layout="wide"
 )
 
+
+# ==========================================
+# FILE PATHS
+# ==========================================
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -32,6 +41,111 @@ MODEL_CANDIDATES = [
     os.path.join(BASE_DIR, "weather_model.pkl")
 ]
 
+BG_FILE = os.path.join(
+    BASE_DIR,
+    "mindoro_background.png"
+)
+
+
+# ==========================================
+# BACKGROUND IMAGE AND DESIGN
+# ==========================================
+
+def set_background():
+
+    if os.path.exists(BG_FILE):
+
+        with open(BG_FILE, "rb") as image_file:
+
+            encoded_image = base64.b64encode(
+                image_file.read()
+            ).decode()
+
+        st.markdown(
+            f"""
+            <style>
+
+            /* Main background */
+
+            .stApp {{
+                background-image:
+                    url("data:image/png;base64,{encoded_image}");
+
+                background-size: cover;
+                background-position: center;
+                background-repeat: no-repeat;
+                background-attachment: fixed;
+            }}
+
+            /* Main content panel */
+
+            [data-testid="stMainBlockContainer"] {{
+                background-color: #FFFFFF;
+                border-radius: 16px;
+                padding: 30px;
+                margin-top: 20px;
+                margin-bottom: 20px;
+            }}
+
+            /* Sidebar */
+
+            [data-testid="stSidebar"] {{
+                background-color: #FFFFFF;
+            }}
+
+            /* Sidebar text */
+
+            [data-testid="stSidebar"] * {{
+                color: #1F2937;
+            }}
+
+            /* Main text */
+
+            .stApp {{
+                color: #1F2937;
+            }}
+
+            /* Headings */
+
+            h1, h2, h3 {{
+                color: #163A5F;
+            }}
+
+            /* Buttons */
+
+            .stButton > button {{
+                border-radius: 8px;
+                font-weight: 600;
+            }}
+
+            /* Metrics */
+
+            [data-testid="stMetric"] {{
+                background-color: #F1F7FC;
+                padding: 15px;
+                border-radius: 10px;
+            }}
+
+            </style>
+            """,
+            unsafe_allow_html=True
+        )
+
+    else:
+
+        st.warning(
+            "Background image not found. "
+            "Please add mindoro_background.png "
+            "beside app.py."
+        )
+
+
+set_background()
+
+
+# ==========================================
+# FEATURES
+# ==========================================
 
 FEATURES = [
     "T2M",
@@ -42,6 +156,10 @@ FEATURES = [
     "WS10M"
 ]
 
+
+# ==========================================
+# MINDORO LOCATIONS
+# ==========================================
 
 MINDORO_LOCATIONS = [
     "Abra de Ilog",
@@ -73,9 +191,14 @@ MINDORO_LOCATIONS = [
 ]
 
 
+# ==========================================
+# FILE DETECTION
+# ==========================================
+
 def find_file(candidates):
 
     for path in candidates:
+
         if os.path.isfile(path):
             return path
 
@@ -87,6 +210,10 @@ GZ_FILE = find_file(GZ_CANDIDATES)
 MODEL_FILE = find_file(MODEL_CANDIDATES)
 
 
+# ==========================================
+# LOAD DATASET
+# ==========================================
+
 @st.cache_data
 def load_data(path):
 
@@ -95,6 +222,7 @@ def load_data(path):
     df.columns = df.columns.str.strip()
 
     if "date" in df.columns:
+
         df["date"] = pd.to_datetime(
             df["date"],
             errors="coerce"
@@ -103,11 +231,19 @@ def load_data(path):
     return df
 
 
+# ==========================================
+# LOAD MODEL
+# ==========================================
+
 @st.cache_resource
 def load_model(path):
 
     return joblib.load(path)
 
+
+# ==========================================
+# NORMALIZE LOCATION COLUMN
+# ==========================================
 
 def normalize_location_column(df):
 
@@ -152,20 +288,16 @@ def normalize_location_column(df):
     return df
 
 
+# ==========================================
+# WEATHER CONDITION
+# ==========================================
+
 def get_weather_condition(prediction, values):
-
-    """
-    Model prediction:
-    0 = No rain tomorrow
-    1 = Rain tomorrow
-
-    Temperature and humidity are used
-    for the additional display classification.
-    """
 
     prediction = int(prediction)
 
     if prediction == 1:
+
         return "🌧️ Rainy"
 
     humidity = values["RH2M"]
@@ -173,14 +305,21 @@ def get_weather_condition(prediction, values):
     rainfall = values["PRECTOTCORR"]
 
     if rainfall > 0.5 or humidity >= 85:
+
         return "☁️ Cloudy"
 
     elif temperature >= 30 and humidity < 75:
+
         return "☀️ Sunny"
 
     else:
+
         return "☁️ Cloudy"
 
+
+# ==========================================
+# CHANGE PASSWORD
+# ==========================================
 
 def show_change_password(user):
 
@@ -247,9 +386,11 @@ def show_change_password(user):
                 )
 
                 if success:
+
                     st.success(message)
 
                 else:
+
                     st.error(message)
 
 
@@ -293,9 +434,7 @@ def show_dashboard(df):
 
     st.divider()
 
-    # ======================================
-    # ALGORITHM USED
-    # ======================================
+    # ALGORITHM SECTION
 
     st.subheader("🤖 Algorithm Used")
 
@@ -308,9 +447,9 @@ def show_dashboard(df):
 
     It analyzes different weather conditions
     to predict whether rain will occur tomorrow.
-
-    **Weather Features Used:**
     """)
+
+    st.markdown("**Weather Features Used:**")
 
     feature_col1, feature_col2 = st.columns(2)
 
@@ -336,23 +475,21 @@ def show_dashboard(df):
 
     with result_col1:
 
-        st.success("🌧️ Rain")
+        st.warning("🌧️ Rain")
 
     with result_col2:
 
-        st.info("☀️ No Rain")
+        st.success("☀️ No Rain")
 
     st.caption(
-        "The Random Forest Classifier produces the rain or "
-        "no-rain prediction. Sunny and Cloudy are additional "
-        "display categories estimated using weather values."
+        "The Random Forest model predicts rain or no rain. "
+        "Sunny and Cloudy are additional display categories "
+        "estimated using the weather values."
     )
 
     st.divider()
 
-    # ======================================
     # DATASET PREVIEW
-    # ======================================
 
     st.subheader("Weather Dataset Preview")
 
@@ -370,9 +507,7 @@ def show_dashboard(df):
         hide_index=True
     )
 
-    # ======================================
-    # LOCATION RECORDS
-    # ======================================
+    # WEATHER RECORDS BY LOCATION
 
     st.subheader("Weather Records by Location")
 
@@ -774,7 +909,7 @@ def show_weather_records(df):
 
 
 # ==========================================
-# ACCOUNT
+# MY ACCOUNT
 # ==========================================
 
 def show_account(user):
@@ -814,6 +949,8 @@ def show_account(user):
 
 def main():
 
+    # AUTHENTICATION
+
     if not show_authentication():
 
         st.stop()
@@ -831,6 +968,8 @@ def main():
         logout()
 
         st.stop()
+
+    # DATASET
 
     if DATA_FILE:
 
@@ -854,6 +993,8 @@ def main():
 
         st.stop()
 
+    # MODEL
+
     if not MODEL_FILE:
 
         st.error(
@@ -865,6 +1006,8 @@ def main():
             st.code(path)
 
         st.stop()
+
+    # LOAD FILES
 
     try:
 
@@ -897,6 +1040,10 @@ def main():
         )
 
         st.stop()
+
+    # ======================================
+    # SIDEBAR NAVIGATION
+    # ======================================
 
     with st.sidebar:
 
@@ -940,6 +1087,10 @@ def main():
 
             logout()
 
+    # ======================================
+    # PAGE ROUTING
+    # ======================================
+
     if page == "Dashboard":
 
         show_dashboard(df)
@@ -960,6 +1111,10 @@ def main():
 
         show_account(user)
 
+
+# ==========================================
+# RUN APPLICATION
+# ==========================================
 
 if __name__ == "__main__":
 
