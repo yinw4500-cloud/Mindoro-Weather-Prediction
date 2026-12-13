@@ -6,24 +6,19 @@ import hmac
 import secrets
 import re
 
-DATABASE = "database/users.db"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATABASE = os.path.join(BASE_DIR, "database", "users.db")
 
-# ==========================================
-# DATABASE CONNECTION
-# ==========================================
 
 def get_connection():
-    os.makedirs("database", exist_ok=True)
+
+    os.makedirs(os.path.dirname(DATABASE), exist_ok=True)
 
     connection = sqlite3.connect(DATABASE)
     connection.row_factory = sqlite3.Row
 
     return connection
 
-
-# ==========================================
-# INITIALIZE DATABASE
-# ==========================================
 
 def initialize_database():
 
@@ -47,10 +42,6 @@ def initialize_database():
     connection.close()
 
 
-# ==========================================
-# PASSWORD HASHING
-# ==========================================
-
 def hash_password(password, salt=None):
 
     if salt is None:
@@ -68,17 +59,23 @@ def hash_password(password, salt=None):
     return password_hash.hex(), salt.hex()
 
 
-# ==========================================
-# REGISTER ACCOUNT
-# ==========================================
+def register_user(full_name, *args):
 
-def register_user(full_name, email, username, password):
+    if len(args) == 2:
+        username, password = args
+        email = username.strip().lower() + "@teacher.local"
+
+    elif len(args) == 3:
+        email, username, password = args
+        email = email.strip().lower()
+
+    else:
+        return False, "Invalid registration information."
 
     full_name = full_name.strip()
-    email = email.strip().lower()
     username = username.strip()
 
-    if not full_name or not email or not username or not password:
+    if not full_name or not username or not password:
         return False, "All fields are required."
 
     if len(full_name) > 100:
@@ -89,12 +86,6 @@ def register_user(full_name, email, username, password):
 
     if not re.fullmatch(r"[A-Za-z0-9_]+", username):
         return False, "Username can only contain letters, numbers and underscores."
-
-    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
-        return False, "Please enter a valid email address."
-
-    if len(email) > 254:
-        return False, "Email address is too long."
 
     if len(password) < 8:
         return False, "Password must contain at least 8 characters."
@@ -125,19 +116,15 @@ def register_user(full_name, email, username, password):
 
         connection.commit()
 
-        return True, "Account created successfully!"
+        return True, "Teacher account created successfully!"
 
     except sqlite3.IntegrityError:
 
-        return False, "Email or username already exists."
+        return False, "Username already exists. Please choose another."
 
     finally:
         connection.close()
 
-
-# ==========================================
-# CREATE ADMIN ACCOUNT
-# ==========================================
 
 def create_admin(full_name, email, username, password):
 
@@ -171,15 +158,11 @@ def create_admin(full_name, email, username, password):
 
     except sqlite3.IntegrityError:
 
-        return False, "Email or username already exists."
+        return False, "Username or email already exists."
 
     finally:
         connection.close()
 
-
-# ==========================================
-# LOGIN AUTHENTICATION
-# ==========================================
 
 def authenticate_user(username, password):
 
@@ -219,10 +202,6 @@ def authenticate_user(username, password):
     }
 
 
-# ==========================================
-# GET USER INFORMATION
-# ==========================================
-
 def get_user(user_id):
 
     connection = get_connection()
@@ -238,10 +217,6 @@ def get_user(user_id):
 
     return dict(user) if user else None
 
-
-# ==========================================
-# GET ALL USERS (ADMIN)
-# ==========================================
 
 def get_all_users():
 
@@ -259,10 +234,6 @@ def get_all_users():
     return [dict(user) for user in users]
 
 
-# ==========================================
-# ACTIVATE / DEACTIVATE USER (ADMIN)
-# ==========================================
-
 def set_user_status(user_id, active):
 
     connection = get_connection()
@@ -275,7 +246,9 @@ def set_user_status(user_id, active):
     """, (1 if active else 0, user_id))
 
     connection.commit()
+
     changed = cursor.rowcount
+
     connection.close()
 
     return changed > 0
