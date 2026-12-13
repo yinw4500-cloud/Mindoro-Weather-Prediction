@@ -56,7 +56,10 @@ MODEL_FILE = find_file(MODEL_CANDIDATES)
 
 @st.cache_data
 def load_data(path):
-    df = pd.read_csv(path)
+    if path.endswith(".gz"):
+        df = pd.read_csv(path, compression="gzip")
+    else:
+        df = pd.read_csv(path)
 
     if "date" in df.columns:
         df["date"] = pd.to_datetime(
@@ -73,10 +76,15 @@ def load_model(path):
 
 
 def normalize_location_column(df):
+
     possible_names = [
-        "location", "Location", "LOCATION",
-        "municipality", "Municipality",
-        "city", "City"
+        "location",
+        "Location",
+        "LOCATION",
+        "municipality",
+        "Municipality",
+        "city",
+        "City"
     ]
 
     for name in possible_names:
@@ -85,10 +93,38 @@ def normalize_location_column(df):
                 df = df.rename(columns={name: "location"})
             break
 
+    if "location" in df.columns:
+
+        df["location"] = (
+            df["location"]
+            .astype("string")
+            .str.strip()
+        )
+
+        df["location"] = df["location"].replace("", pd.NA)
+
     return df
 
 
+def get_locations(df):
+
+    if "location" not in df.columns:
+        return []
+
+    locations = (
+        df["location"]
+        .dropna()
+        .astype(str)
+        .str.strip()
+    )
+
+    locations = locations[locations != ""]
+
+    return sorted(locations.unique().tolist())
+
+
 def show_change_password(user):
+
     st.subheader("Change Password")
 
     st.write("Update your account password below.")
@@ -131,6 +167,7 @@ def show_change_password(user):
                 st.warning("Your new password must be different.")
 
             else:
+
                 success, message = change_password(
                     user["id"],
                     current_password,
@@ -155,15 +192,21 @@ def show_dashboard(df):
 
     total_records = len(df)
 
-    total_locations = (
-        df["location"].nunique()
-        if "location" in df.columns else 0
-    )
+    locations = get_locations(df)
+    total_locations = len(locations)
 
     col1, col2, col3 = st.columns(3)
 
-    col1.metric("Total Weather Records", f"{total_records:,}")
-    col2.metric("Total Locations", f"{total_locations:,}")
+    col1.metric(
+        "Total Weather Records",
+        f"{total_records:,}"
+    )
+
+    col2.metric(
+        "Total Locations",
+        f"{total_locations:,}"
+    )
+
     col3.metric(
         "Available Weather Features",
         len([f for f in FEATURES if f in df.columns])
@@ -174,10 +217,16 @@ def show_dashboard(df):
     st.subheader("Weather Dataset Preview")
 
     if "location" in df.columns:
-        preview = df.groupby(
-            "location",
-            group_keys=False
-        ).head(2)
+
+        preview = (
+            df.groupby(
+                "location",
+                group_keys=False,
+                dropna=False,
+                sort=False
+            )
+            .head(2)
+        )
 
         st.caption(
             "Showing up to two sample records from each location."
@@ -188,7 +237,28 @@ def show_dashboard(df):
             use_container_width=True,
             hide_index=True
         )
+
+        st.subheader("All Available Mindoro Locations")
+
+        location_counts = (
+            df["location"]
+            .fillna("Location not specified")
+            .value_counts()
+        )
+
+        st.dataframe(
+            location_counts.rename("Weather Records").reset_index()
+            .rename(columns={"index": "Location"}),
+            use_container_width=True,
+            hide_index=True
+        )
+
     else:
+
+        st.warning(
+            "No location column was found in the dataset."
+        )
+
         st.dataframe(
             df.head(10),
             use_container_width=True,
@@ -196,10 +266,12 @@ def show_dashboard(df):
         )
 
     if "location" in df.columns:
+
         st.subheader("Weather Records by Location")
 
         location_counts = (
             df["location"]
+            .fillna("Location not specified")
             .value_counts()
             .sort_values(ascending=False)
         )
@@ -207,9 +279,11 @@ def show_dashboard(df):
         st.bar_chart(location_counts)
 
     if "date" in df.columns:
+
         valid_dates = df["date"].dropna()
 
         if not valid_dates.empty:
+
             st.caption(
                 f"Dataset coverage: {valid_dates.min().date()} "
                 f"to {valid_dates.max().date()}"
@@ -235,34 +309,29 @@ def show_prediction(df, model):
     ]
 
     if missing_features:
+
         st.error(
-            "Missing required features: "
+            "The dataset is missing these required features: "
             + ", ".join(missing_features)
         )
+
         return
 
-    if "location" in df.columns:
+    locations = get_locations(df)
 
-        locations = sorted(
-            df["location"].dropna().unique().tolist()
-        )
+    if not locations:
+        st.error("No valid locations were found in the dataset.")
+        return
 
-        if not locations:
-            st.warning("No locations were found.")
-            return
+    selected_location = st.selectbox(
+        "Select Mindoro Location",
+        locations
+    )
 
-        selected_location = st.selectbox(
-            "Select Mindoro Location",
-            locations
-        )
-
-        location_data = df[
-            df["location"] == selected_location
-        ].copy()
-
-    else:
-        selected_location = "All available records"
-        location_data = df.copy()
+    location_data = df[
+        df["location"].astype("string").str.strip()
+        == selected_location
+    ].copy()
 
     if "date" in location_data.columns:
         location_data = location_data.sort_values("date")
@@ -275,6 +344,11 @@ def show_prediction(df, model):
 
     st.subheader(f"Weather Information: {selected_location}")
 
+    st.caption(
+        "The input fields are initially filled using the latest "
+        "available record for the selected location."
+    )
+
     values = {}
 
     labels = {
@@ -285,11 +359,6 @@ def show_prediction(df, model):
         "PRECTOTCORR": "Corrected Precipitation (mm)",
         "WS10M": "Wind Speed (m/s)"
     }
-
-    st.caption(
-        "Values are initially filled using the latest "
-        "available record for the selected location."
-    )
 
     with st.form("prediction_form"):
 
@@ -306,6 +375,7 @@ def show_prediction(df, model):
                 default_value = 0.0
 
             with col1 if index % 2 == 0 else col2:
+
                 values[feature] = st.number_input(
                     labels[feature],
                     value=float(default_value),
@@ -322,6 +392,7 @@ def show_prediction(df, model):
     if predict_button:
 
         try:
+
             input_data = pd.DataFrame(
                 [values],
                 columns=FEATURES
@@ -332,7 +403,9 @@ def show_prediction(df, model):
             st.divider()
             st.subheader("Prediction Result")
 
-            st.success(f"Predicted Result: {prediction[0]}")
+            st.success(
+                f"Predicted Result: {prediction[0]}"
+            )
 
             st.caption(
                 "This result is generated by the trained machine "
@@ -340,7 +413,10 @@ def show_prediction(df, model):
             )
 
         except Exception as error:
-            st.error(f"Prediction failed: {error}")
+
+            st.error(
+                f"Prediction failed: {error}"
+            )
 
 
 def show_analytics(df):
@@ -355,7 +431,12 @@ def show_analytics(df):
 
         st.subheader("Location Comparison")
 
-        location_counts = df["location"].value_counts()
+        location_counts = (
+            df["location"]
+            .fillna("Location not specified")
+            .value_counts()
+            .sort_values(ascending=False)
+        )
 
         st.bar_chart(location_counts)
 
@@ -367,6 +448,7 @@ def show_analytics(df):
     if numeric_features:
 
         st.divider()
+
         st.subheader("Weather Feature Analysis")
 
         selected_feature = st.selectbox(
@@ -375,22 +457,34 @@ def show_analytics(df):
         )
 
         if "location" in df.columns:
+
             averages = (
-                df.groupby("location")[selected_feature]
+                df.groupby(
+                    "location",
+                    dropna=False
+                )[selected_feature]
                 .mean()
                 .sort_values(ascending=False)
+            )
+
+            averages.index = averages.index.fillna(
+                "Location not specified"
             )
 
             st.bar_chart(averages)
 
         elif "date" in df.columns:
+
             trend = df[
                 ["date", selected_feature]
-            ].dropna().set_index("date")
+            ].dropna()
+
+            trend = trend.set_index("date")
 
             st.line_chart(trend)
 
         else:
+
             st.line_chart(df[selected_feature])
 
         st.subheader("Weather Feature Summary")
@@ -403,6 +497,7 @@ def show_analytics(df):
     if "date" in df.columns and numeric_features:
 
         st.divider()
+
         st.subheader("Weather Trends Over Time")
 
         trend_feature = st.selectbox(
@@ -413,7 +508,9 @@ def show_analytics(df):
 
         trend_data = df[
             ["date", trend_feature]
-        ].dropna().sort_values("date")
+        ].dropna()
+
+        trend_data = trend_data.sort_values("date")
 
         trend_data = trend_data.set_index("date")
 
@@ -433,9 +530,7 @@ def show_weather_records(df):
 
     if "location" in df.columns:
 
-        locations = sorted(
-            df["location"].dropna().unique().tolist()
-        )
+        locations = get_locations(df)
 
         selected_locations = st.multiselect(
             "Select Locations",
@@ -444,12 +539,20 @@ def show_weather_records(df):
         )
 
         filtered_df = filtered_df[
-            filtered_df["location"].isin(selected_locations)
+            filtered_df["location"]
+            .astype("string")
+            .str.strip()
+            .isin(selected_locations)
         ]
+
+        st.caption(
+            f"{len(selected_locations)} of {len(locations)} "
+            "locations selected."
+        )
 
     if "date" in df.columns:
 
-        valid_dates = df["date"].dropna()
+        valid_dates = filtered_df["date"].dropna()
 
         if not valid_dates.empty:
 
@@ -459,6 +562,7 @@ def show_weather_records(df):
             col1, col2 = st.columns(2)
 
             with col1:
+
                 start_date = st.date_input(
                     "Start Date",
                     value=min_date,
@@ -467,6 +571,7 @@ def show_weather_records(df):
                 )
 
             with col2:
+
                 end_date = st.date_input(
                     "End Date",
                     value=max_date,
@@ -475,7 +580,11 @@ def show_weather_records(df):
                 )
 
             if start_date > end_date:
-                st.error("Start date cannot be later than end date.")
+
+                st.error(
+                    "Start date cannot be later than end date."
+                )
+
                 return
 
             filtered_df = filtered_df[
@@ -496,7 +605,9 @@ def show_weather_records(df):
         hide_index=True
     )
 
-    csv_data = filtered_df.to_csv(index=False).encode("utf-8")
+    csv_data = filtered_df.to_csv(
+        index=False
+    ).encode("utf-8")
 
     st.download_button(
         "Download Weather Records",
@@ -518,6 +629,7 @@ def show_account(user):
     col1, col2 = st.columns(2)
 
     with col1:
+
         st.text_input(
             "Username",
             value=user.get("username", ""),
@@ -525,6 +637,7 @@ def show_account(user):
         )
 
     with col2:
+
         st.text_input(
             "Account Role",
             value=user.get("role", "user").title(),
@@ -544,16 +657,27 @@ def main():
     user = st.session_state.get("current_user")
 
     if not user:
-        st.error("User information not found. Please log in again.")
+
+        st.error(
+            "User information not found. Please log in again."
+        )
+
         logout()
         st.stop()
 
     if DATA_FILE:
+
         selected_data_file = DATA_FILE
+
     elif GZ_FILE:
+
         selected_data_file = GZ_FILE
+
     else:
+
         st.error("Weather dataset not found.")
+
+        st.write("Expected one of these locations:")
 
         for path in DATA_CANDIDATES + GZ_CANDIDATES:
             st.code(path)
@@ -561,6 +685,7 @@ def main():
         st.stop()
 
     if not MODEL_FILE:
+
         st.error("Trained weather model not found.")
 
         for path in MODEL_CANDIDATES:
@@ -569,16 +694,24 @@ def main():
         st.stop()
 
     try:
+
         df = load_data(selected_data_file)
+
         df = normalize_location_column(df)
+
         model = load_model(MODEL_FILE)
 
     except Exception as error:
-        st.error("Unable to load the weather dataset or model.")
+
+        st.error(
+            "Unable to load the weather dataset or model."
+        )
+
         st.exception(error)
         st.stop()
 
     if df.empty:
+
         st.error("The weather dataset is empty.")
         st.stop()
 
@@ -588,7 +721,9 @@ def main():
 
         st.write("Welcome!")
 
-        st.write(f"**{user.get('username', 'Teacher')}**")
+        st.write(
+            f"**{user.get('username', 'Teacher')}**"
+        )
 
         st.caption(
             f"Role: {user.get('role', 'user').title()}"
@@ -610,30 +745,39 @@ def main():
 
         st.divider()
 
-        st.caption("Mindoro Weather Prediction System")
+        st.caption(
+            "Mindoro Weather Prediction System"
+        )
 
         if st.button(
             "🚪 Logout",
             type="primary",
             use_container_width=True
         ):
+
             logout()
 
     if page == "🏠 Dashboard":
+
         show_dashboard(df)
 
     elif page == "🌤️ Weather Prediction":
+
         show_prediction(df, model)
 
     elif page == "📊 Analytics":
+
         show_analytics(df)
 
     elif page == "📋 Weather Records":
+
         show_weather_records(df)
 
     elif page == "👤 My Account":
+
         show_account(user)
 
 
 if __name__ == "__main__":
     main()
+s
