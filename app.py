@@ -1,35 +1,34 @@
+
 import streamlit as st
 import pandas as pd
 import joblib
 import os
 
+from auth_ui import show_authentication, logout
+from auth import change_password
+
 
 st.set_page_config(
-    page_title="Mindoro Weather Prediction",
+    page_title="Mindoro Weather AI",
     page_icon="🌦️",
     layout="wide"
 )
 
-from auth_ui import show_authentication, logout
-
-if not show_authentication():
-    st.stop()
-
-current_user = st.session_state.current_user
-
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 DATA_FILE = os.path.join(
     BASE_DIR,
+    "data",
     "mindoro_weather_dataset.csv"
 )
 
 MODEL_FILE = os.path.join(
     BASE_DIR,
+    "models",
     "weather_model.pkl"
 )
+
 
 FEATURES = [
     "T2M",
@@ -41,330 +40,654 @@ FEATURES = [
 ]
 
 
+if not show_authentication():
+    st.stop()
+
+
+current_user = st.session_state.current_user
+
 
 @st.cache_data
 def load_data():
-    return pd.read_csv(DATA_FILE, parse_dates=["date"])
+
+    return pd.read_csv(
+        DATA_FILE,
+        parse_dates=["date"]
+    )
 
 
 @st.cache_resource
 def load_model():
+
     return joblib.load(MODEL_FILE)
 
 
-# CHECK DATASET
-if not os.path.isfile(DATA_FILE):
+if not os.path.exists(DATA_FILE):
+
     st.error("Weather dataset not found.")
 
-    st.write("Expected location:")
     st.code(DATA_FILE)
 
-    st.write("Available project files:")
-
-    for root, dirs, files in os.walk(BASE_DIR):
-        dirs[:] = [
-            d for d in dirs
-            if d not in ["venv", "__pycache__"]
-        ]
-
-        for file in files:
-            st.write(os.path.relpath(
-                os.path.join(root, file),
-                BASE_DIR
-            ))
-
     st.stop()
 
 
-# CHECK MODEL
-if not os.path.isfile(MODEL_FILE):
-    st.error("Trained model not found.")
+if not os.path.exists(MODEL_FILE):
+
+    st.error("Trained weather model not found.")
+
     st.code(MODEL_FILE)
+
     st.stop()
 
 
-# LOAD DATA AND MODEL
 try:
+
     data = load_data()
     model = load_model()
 
-    st.success("Weather dataset and model loaded successfully!")
+except Exception as error:
 
-except Exception as e:
-    st.error("Error loading application files.")
-    st.exception(e)
+    st.error("Unable to load the weather system.")
+
+    st.code(str(error))
+
     st.stop()
 
 
+required_columns = FEATURES + [
+    "date",
+    "location"
+]
+
+missing_columns = [
+    column for column in required_columns
+    if column not in data.columns
+]
+
+if missing_columns:
+
+    st.error("Some required columns are missing.")
+
+    st.write(missing_columns)
+
+    st.stop()
+
+
+locations = sorted(
+    data["location"].dropna().unique().tolist()
+)
 
 
 st.sidebar.title("🌦️ Mindoro Weather AI")
-st.sidebar.write("Machine Learning-Based Rainfall Prediction")
 
-st.sidebar.divider()
+st.sidebar.write(
+    f"Welcome, {current_user['username']}!"
+)
 
-st.sidebar.write("Logged in as:")
-st.sidebar.write(f"👤 {current_user['full_name']}")
-
-st.sidebar.write(f"Role: {current_user['role'].upper()}")
-
-if st.sidebar.button("Logout", use_container_width=True):
-    logout()
-
-page = st.sidebar.radio(
-    "Navigation",
-    [
-        "Dashboard",
-        "Rainfall Prediction",
-        "Historical Records",
-        "Model Information"
-    ]
+st.sidebar.caption(
+    "Weather Prediction System for Mindoro"
 )
 
 st.sidebar.divider()
-st.sidebar.caption("Coverage: Oriental and Occidental Mindoro")
-st.sidebar.caption("Dataset: NASA POWER")
 
 
+page = st.sidebar.radio(
+    "MAIN MENU",
+    [
+        "Dashboard",
+        "Weather Prediction",
+        "Weather Analytics",
+        "Weather Records",
+        "My Account"
+    ]
+)
+
+
+st.sidebar.divider()
+
+st.sidebar.info(
+    "Explore historical weather data and "
+    "predict possible rainfall in Mindoro."
+)
+
+
+if st.sidebar.button(
+    "Log Out",
+    use_container_width=True
+):
+
+    logout()
+
+
+# DASHBOARD
 
 if page == "Dashboard":
 
-    st.title("🌦️ Mindoro Weather Dashboard")
+    st.title("🌦️ Mindoro Weather AI")
 
     st.write(
-        "Analyze historical weather conditions "
-        "and rainfall patterns across Mindoro."
+        "Welcome! This system helps you understand "
+        "weather conditions and rainfall patterns "
+        "across Oriental and Occidental Mindoro."
     )
-
-    total_records = len(data)
-    locations = data["location"].nunique()
-    avg_temp = data["T2M"].mean()
-    avg_rain = data["PRECTOTCORR"].mean()
-
-    col1, col2, col3, col4 = st.columns(4)
-
-    col1.metric("Weather Records", f"{total_records:,}")
-    col2.metric("Locations", locations)
-    col3.metric("Average Temperature", f"{avg_temp:.1f} °C")
-    col4.metric("Average Daily Rainfall", f"{avg_rain:.2f} mm")
 
     st.divider()
 
-    st.subheader("Weather Data by Location")
+    st.subheader("System Overview")
 
-    location = st.selectbox(
-        "Select Location",
-        sorted(data["location"].unique())
-    )
-
-    filtered = data[data["location"] == location]
-
-    st.line_chart(
-        filtered.set_index("date")["PRECTOTCORR"],
-        height=350
-    )
-
-    st.subheader("Average Temperature by Location")
-
-    temperature = (
-        data.groupby("location")["T2M"]
-        .mean()
-    )
-
-    st.bar_chart(temperature)
-
-    st.subheader("Recent Weather Records")
-
-    st.dataframe(
-        data.sort_values("date", ascending=False).head(20),
-        use_container_width=True
-    )
-
-
-elif page == "Rainfall Prediction":
-
-    st.title("🌧️ Rainfall Prediction")
-
-    st.write(
-        "Enter today's weather measurements to estimate "
-        "whether tomorrow will be rainy."
-    )
-
-    location = st.selectbox(
-        "Select Mindoro Location",
-        [
-            "San Jose, Occidental Mindoro",
-            "Calapan, Oriental Mindoro"
-        ]
-    )
-
-    st.subheader("Weather Measurements")
-
-    col1, col2 = st.columns(2)
+    col1, col2, col3 = st.columns(3)
 
     with col1:
-        temperature = st.number_input(
-            "Average Temperature (°C)",
-            min_value=-10.0,
-            max_value=50.0,
-            value=28.0
+
+        st.metric(
+            "Total Weather Records",
+            f"{len(data):,}"
         )
 
-        max_temp = st.number_input(
-            "Maximum Temperature (°C)",
-            min_value=-10.0,
-            max_value=55.0,
-            value=32.0
+        st.caption("Total daily observations.")
+
+    with col2:
+
+        st.metric(
+            "Locations Covered",
+            len(locations)
         )
 
-        min_temp = st.number_input(
-            "Minimum Temperature (°C)",
-            min_value=-10.0,
-            max_value=50.0,
-            value=24.0
+        st.caption("Municipalities and cities.")
+
+    with col3:
+
+        start_year = data["date"].dt.year.min()
+        end_year = data["date"].dt.year.max()
+
+        st.metric(
+            "Years Covered",
+            f"{start_year}–{end_year}"
+        )
+
+        st.caption("Historical weather period.")
+
+    st.divider()
+
+    st.subheader("Weather Information by Location")
+
+    selected_location = st.selectbox(
+        "Select a municipality or city",
+        locations,
+        key="dashboard_location"
+    )
+
+    location_data = data[
+        data["location"] == selected_location
+    ].sort_values("date")
+
+    latest = location_data.iloc[-1]
+
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+
+        st.metric(
+            "Temperature",
+            f"{latest['T2M']:.1f} °C"
         )
 
     with col2:
-        humidity = st.number_input(
-            "Relative Humidity (%)",
-            min_value=0.0,
-            max_value=100.0,
-            value=80.0
+
+        st.metric(
+            "Humidity",
+            f"{latest['RH2M']:.1f}%"
         )
 
-        rainfall = st.number_input(
-            "Today's Rainfall (mm)",
-            min_value=0.0,
-            max_value=500.0,
-            value=5.0
+    with col3:
+
+        st.metric(
+            "Wind Speed",
+            f"{latest['WS10M']:.1f} m/s"
         )
 
-        wind = st.number_input(
-            "Wind Speed (m/s)",
-            min_value=0.0,
-            max_value=100.0,
-            value=2.0
+    st.caption(
+        f"Latest available observation: {latest['date'].date()}"
+    )
+
+    st.divider()
+
+    st.subheader("Weather Records Preview")
+
+    st.write(
+        "Below are two sample records from each location."
+    )
+
+    preview_data = (
+        data.groupby(
+            "location",
+            group_keys=False
+        )
+        .head(2)
+    )
+
+    st.dataframe(
+        preview_data,
+        use_container_width=True,
+        hide_index=True
+    )
+
+    st.caption(
+        f"Showing {len(preview_data):,} records "
+        f"from {len(locations)} locations."
+    )
+
+
+# WEATHER PREDICTION
+
+elif page == "Weather Prediction":
+
+    st.title("🌧️ Weather Prediction")
+
+    st.write(
+        "Predict whether rainfall may occur tomorrow "
+        "based on historical weather observations."
+    )
+
+    st.info(
+        "Choose a location. The system will use its "
+        "latest available historical weather record "
+        "to generate a prediction."
+    )
+
+    selected_location = st.selectbox(
+        "Select Municipality or City",
+        locations,
+        key="prediction_location"
+    )
+
+    location_data = data[
+        data["location"] == selected_location
+    ].sort_values("date")
+
+    latest = location_data.iloc[-1]
+
+    st.subheader("Weather Information")
+
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+
+        st.metric(
+            "Temperature",
+            f"{latest['T2M']:.1f} °C"
         )
 
-    if st.button("Predict Tomorrow's Weather", type="primary"):
+    with col2:
 
-        if min_temp > temperature or temperature > max_temp:
-            st.error("Please check your temperature measurements.")
-        else:
+        st.metric(
+            "Humidity",
+            f"{latest['RH2M']:.1f}%"
+        )
+
+    with col3:
+
+        st.metric(
+            "Wind Speed",
+            f"{latest['WS10M']:.1f} m/s"
+        )
+
+    st.caption(
+        f"Observation date: {latest['date'].date()}"
+    )
+
+    st.divider()
+
+    st.subheader("Generate Prediction")
+
+    if st.button(
+        "🔍 Predict Rainfall",
+        use_container_width=True
+    ):
+
+        try:
+
             input_data = pd.DataFrame(
-                [[
-                    temperature,
-                    max_temp,
-                    min_temp,
-                    humidity,
-                    rainfall,
-                    wind
-                ]],
+                [[latest[feature] for feature in FEATURES]],
                 columns=FEATURES
             )
 
             prediction = model.predict(input_data)[0]
-            probability = model.predict_proba(input_data)[0]
-
-            st.divider()
 
             st.subheader("Prediction Result")
 
             if prediction == 1:
-                st.success("🌧️ Prediction: Rainy Tomorrow")
+
+                st.warning(
+                    "🌧️ Rainfall is predicted."
+                )
+
+                st.write(
+                    "The model classified the weather "
+                    "conditions as likely to have rainfall."
+                )
+
             else:
-                st.info("☀️ Prediction: Non-Rainy Tomorrow")
 
-            st.metric(
-                "Model Confidence for Predicted Class",
-                f"{max(probability) * 100:.2f}%"
-            )
+                st.success(
+                    "☀️ No significant rainfall is predicted."
+                )
 
-            st.write("Prediction probabilities:")
+                st.write(
+                    "The model classified the weather "
+                    "conditions as unlikely to have rainfall."
+                )
 
-            st.write(
-                f"Non-rainy: {probability[0] * 100:.2f}%"
-            )
+            if hasattr(model, "predict_proba"):
 
-            st.write(
-                f"Rainy: {probability[1] * 100:.2f}%"
-            )
+                probabilities = model.predict_proba(
+                    input_data
+                )[0]
 
-            st.caption(
-                "This is a machine learning estimate, not an official "
-                "weather forecast. Results depend on the quality and "
-                "representativeness of the historical data."
-            )
+                classes = list(model.classes_)
 
+                if 1 in classes:
 
-elif page == "Historical Records":
+                    rain_probability = (
+                        probabilities[classes.index(1)] * 100
+                    )
 
-    st.title("📊 Historical Weather Records")
+                    st.metric(
+                        "Estimated Rainfall Probability",
+                        f"{rain_probability:.2f}%"
+                    )
 
-    location = st.selectbox(
-        "Choose Location",
-        ["All Locations"] + sorted(data["location"].unique())
+                    st.progress(
+                        float(rain_probability / 100)
+                    )
+
+                    st.caption(
+                        "This is the model's estimated probability, "
+                        "not a guaranteed chance of rain."
+                    )
+
+        except Exception as error:
+
+            st.error("Prediction failed.")
+
+            st.code(str(error))
+
+    st.divider()
+
+    st.caption(
+        "Note: This system uses historical observations "
+        "and does not provide live weather forecasts."
     )
 
-    if location != "All Locations":
-        filtered = data[data["location"] == location]
-    else:
-        filtered = data.copy()
 
-    st.write("Total records:", len(filtered))
+# WEATHER ANALYTICS
+
+elif page == "Weather Analytics":
+
+    st.title("📊 Weather Analytics")
+
+    st.write(
+        "View charts that explain temperature, humidity, "
+        "and rainfall patterns across Mindoro."
+    )
+
+    selected_location = st.selectbox(
+        "Select Location",
+        locations,
+        key="analytics_location"
+    )
+
+    filtered_data = data[
+        data["location"] == selected_location
+    ].sort_values("date")
+
+    st.subheader(
+        f"Weather Trends in {selected_location}"
+    )
+
+    st.write("Average Temperature (°C)")
+
+    st.line_chart(
+        filtered_data.set_index("date")["T2M"]
+    )
+
+    st.write("Relative Humidity (%)")
+
+    st.line_chart(
+        filtered_data.set_index("date")["RH2M"]
+    )
+
+    st.write("Recorded Rainfall (mm)")
+
+    st.line_chart(
+        filtered_data.set_index("date")["PRECTOTCORR"]
+    )
+
+    st.divider()
+
+    st.subheader("Weather Summary")
+
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+
+        st.metric(
+            "Average Temperature",
+            f"{filtered_data['T2M'].mean():.2f} °C"
+        )
+
+    with col2:
+
+        st.metric(
+            "Average Humidity",
+            f"{filtered_data['RH2M'].mean():.2f}%"
+        )
+
+    with col3:
+
+        st.metric(
+            "Total Recorded Rainfall",
+            f"{filtered_data['PRECTOTCORR'].sum():.2f} mm"
+        )
+
+    st.caption(
+        "These values summarize the historical records "
+        "of the selected location."
+    )
+
+
+# WEATHER RECORDS
+
+elif page == "Weather Records":
+
+    st.title("📁 Historical Weather Records")
+
+    st.write(
+        "Browse historical weather observations "
+        "from all municipalities and cities in Mindoro."
+    )
+
+    selected_location = st.selectbox(
+        "Filter by Location",
+        ["All Locations"] + locations,
+        key="records_location"
+    )
+
+    filtered_data = data.copy()
+
+    if selected_location != "All Locations":
+
+        filtered_data = filtered_data[
+            filtered_data["location"] == selected_location
+        ]
+
+    st.subheader("Search by Date")
+
+    search_date = st.date_input(
+        "Select a date",
+        value=None,
+        key="records_date"
+    )
+
+    if search_date is not None:
+
+        filtered_data = filtered_data[
+            filtered_data["date"].dt.date == search_date
+        ]
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+
+        st.metric(
+            "Records Found",
+            f"{len(filtered_data):,}"
+        )
+
+    with col2:
+
+        st.metric(
+            "Locations Shown",
+            filtered_data["location"].nunique()
+        )
+
+    st.divider()
+
+    st.subheader("Weather Data Table")
 
     st.dataframe(
-        filtered,
-        use_container_width=True
+        filtered_data,
+        use_container_width=True,
+        hide_index=True,
+        height=500
     )
 
-    csv = filtered.to_csv(index=False).encode("utf-8")
+    csv = filtered_data.to_csv(
+        index=False
+    ).encode("utf-8")
 
     st.download_button(
-        "Download Weather Records",
+        "⬇️ Download Weather Records",
         data=csv,
         file_name="mindoro_weather_records.csv",
         mime="text/csv"
     )
 
+    st.caption(
+        "Each row represents one daily weather observation."
+    )
 
-elif page == "Model Information":
 
-    st.title("🤖 Machine Learning Model")
+# MY ACCOUNT
 
-    st.write("Algorithm: Random Forest Classifier")
-    st.write("Number of Decision Trees: 100")
-    st.write("Dataset: NASA POWER")
-    st.write("Total Records:", f"{len(data):,}")
+elif page == "My Account":
+
+    st.title("👤 My Account")
+
+    st.write(
+        "View your account information and manage your password."
+    )
 
     st.divider()
 
-    st.subheader("Chronological Model Evaluation")
+    st.subheader("Account Information")
 
-    st.metric("Accuracy", "78.92%")
+    st.text_input(
+        "Username",
+        value=current_user["username"],
+        disabled=True
+    )
 
-    col1, col2 = st.columns(2)
+    st.text_input(
+        "Account Type",
+        value=current_user["role"].capitalize(),
+        disabled=True
+    )
 
-    with col1:
-        st.metric("Rainy F1-Score", "0.86")
-        st.metric("Rainy Recall", "0.85")
+    st.success(
+        "Your account is currently logged in."
+    )
 
-    with col2:
-        st.metric("Non-Rainy F1-Score", "0.60")
-        st.metric("Non-Rainy Recall", "0.61")
+    st.divider()
 
-    st.subheader("Confusion Matrix")
+    st.subheader("🔒 Change Password")
 
-    if os.path.exists("reports/confusion_matrix.png"):
-        st.image(
-            "reports/confusion_matrix.png",
-            caption="Chronological Test Evaluation"
+    st.write(
+        "You can change your password anytime. "
+        "Enter your current password and choose a new one."
+    )
+
+    with st.form("change_password_form"):
+
+        current_password = st.text_input(
+            "Current Password",
+            type="password"
         )
-    else:
-        st.warning("Evaluation graph not found.")
 
-    st.info(
-        "The model estimates next-day rainfall categories "
-        "based on historical weather patterns. It is not "
-        "a substitute for official weather forecasts."
+        new_password = st.text_input(
+            "New Password",
+            type="password"
+        )
+
+        confirm_password = st.text_input(
+            "Confirm New Password",
+            type="password"
+        )
+
+        update_button = st.form_submit_button(
+            "Update Password",
+            use_container_width=True
+        )
+
+        if update_button:
+
+            if not current_password or not new_password or not confirm_password:
+
+                st.warning(
+                    "Please complete all password fields."
+                )
+
+            elif new_password != confirm_password:
+
+                st.error(
+                    "New passwords do not match."
+                )
+
+            elif len(new_password) < 8:
+
+                st.error(
+                    "Your new password must contain at least 8 characters."
+                )
+
+            elif current_password == new_password:
+
+                st.warning(
+                    "Your new password must be different from your current password."
+                )
+
+            else:
+
+                success, message = change_password(
+                    current_user["id"],
+                    current_password,
+                    new_password
+                )
+
+                if success:
+
+                    st.success(message)
+
+                    st.info(
+                        "You can now use your new password "
+                        "the next time you log in."
+                    )
+
+                else:
+
+                    st.error(message)
+
+    st.divider()
+
+    st.caption(
+        "Mindoro Weather AI | Weather Prediction System"
     )
