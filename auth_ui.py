@@ -12,13 +12,17 @@ def show_authentication():
 
     initialize_database()
 
+    # Initialize session state
     if "authenticated" not in st.session_state:
         st.session_state["authenticated"] = False
 
     if "current_user" not in st.session_state:
         st.session_state["current_user"] = None
 
-    # If already logged in
+    if "show_login" not in st.session_state:
+        st.session_state["show_login"] = False
+
+    # Already logged in
     if st.session_state["authenticated"]:
         return True
 
@@ -41,17 +45,21 @@ def show_authentication():
 
     with center:
 
+        # LOGIN / REGISTER SELECTOR
         page = st.radio(
             "Select Account",
             ["Login", "Register"],
+            index=0 if st.session_state["show_login"] else 1,
             horizontal=True
         )
 
         # =========================
-        # LOGIN
+        # LOGIN PAGE
         # =========================
 
         if page == "Login":
+
+            st.session_state["show_login"] = True
 
             st.subheader("Welcome Back")
 
@@ -100,10 +108,12 @@ def show_authentication():
                         )
 
         # =========================
-        # REGISTRATION
+        # REGISTRATION PAGE
         # =========================
 
         else:
+
+            st.session_state["show_login"] = False
 
             st.subheader("Create Your Account")
 
@@ -174,11 +184,23 @@ def show_authentication():
 
                     if success:
 
-                        st.success(message)
+                        st.session_state["show_login"] = True
 
-                        st.info(
-                            "Your account was created. You can now log in."
+                        # Clear registration fields
+                        for key in [
+                            "register_full_name",
+                            "register_email",
+                            "register_username",
+                            "register_password",
+                            "register_confirm_password"
+                        ]:
+                            st.session_state.pop(key, None)
+
+                        st.success(
+                            "Account created successfully! Please log in."
                         )
+
+                        st.rerun()
 
                     else:
 
@@ -188,13 +210,13 @@ def show_authentication():
 
 
 # =========================
-# LOGOUT
+# LOGOUT FUNCTION
 # =========================
 
 def logout():
 
     st.session_state["authenticated"] = False
-
     st.session_state["current_user"] = None
+    st.session_state["show_login"] = True
 
     st.rerun()
