@@ -27,11 +27,107 @@ def show_authentication():
     if st.session_state["authenticated"]:
         return True
 
-    st.title("🌦️ Mindoro Weather AI")
+    st.markdown("""
+    <style>
 
-    st.caption(
-        "Weather Prediction System for the Island of Mindoro"
-    )
+    .stApp {
+        background-image:
+            linear-gradient(
+                rgba(5, 25, 20, 0.60),
+                rgba(5, 25, 20, 0.75)
+            ),
+            url("https://commons.wikimedia.org/wiki/Special:FilePath/Mountain_of_Mindoro_Philippines.jpg");
+
+        background-size: cover;
+        background-position: center;
+        background-attachment: fixed;
+    }
+
+    [data-testid="stHeader"] {
+        background: transparent;
+    }
+
+    .main .block-container {
+        padding-top: 3rem;
+        padding-bottom: 3rem;
+    }
+
+    .auth-title {
+        text-align: center;
+        color: white !important;
+        font-size: 40px;
+        font-weight: bold;
+        text-shadow: 2px 2px 8px black;
+    }
+
+    .auth-subtitle {
+        text-align: center;
+        color: white !important;
+        font-size: 16px;
+        margin-bottom: 25px;
+        text-shadow: 1px 1px 5px black;
+    }
+
+    div[data-testid="stVerticalBlockBorderWrapper"] {
+        background: rgba(255, 255, 255, 0.96);
+        border-radius: 18px;
+        padding: 20px;
+    }
+
+    div[data-testid="stVerticalBlockBorderWrapper"] h1,
+    div[data-testid="stVerticalBlockBorderWrapper"] h2,
+    div[data-testid="stVerticalBlockBorderWrapper"] h3,
+    div[data-testid="stVerticalBlockBorderWrapper"] p,
+    div[data-testid="stVerticalBlockBorderWrapper"] label,
+    div[data-testid="stVerticalBlockBorderWrapper"] span {
+        color: #202820 !important;
+    }
+
+    div[data-testid="stVerticalBlockBorderWrapper"] input {
+        background-color: white !important;
+        color: #202820 !important;
+        border: 1px solid #999 !important;
+    }
+
+    div[data-testid="stVerticalBlockBorderWrapper"] input::placeholder {
+        color: #777 !important;
+    }
+
+    div[data-testid="stVerticalBlockBorderWrapper"] button {
+        background-color: #245c43 !important;
+        color: white !important;
+        border: none !important;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    div[data-testid="stVerticalBlockBorderWrapper"] button p,
+    div[data-testid="stVerticalBlockBorderWrapper"] button span {
+        color: white !important;
+    }
+
+    div[data-testid="stVerticalBlockBorderWrapper"] button:hover {
+        background-color: #347b58 !important;
+        color: white !important;
+    }
+
+    div[data-testid="stVerticalBlockBorderWrapper"] [data-testid="stForm"] {
+        background: transparent;
+    }
+
+    </style>
+    """, unsafe_allow_html=True)
+
+    st.markdown("""
+    <div class="auth-title">
+        🌦️ Mindoro Weather AI
+    </div>
+
+    <div class="auth-subtitle">
+        Weather Prediction System for the Island of Mindoro
+    </div>
+    """, unsafe_allow_html=True)
 
     st.divider()
 
@@ -44,20 +140,12 @@ def show_authentication():
             col1, col2 = st.columns(2)
 
             with col1:
-                if st.button(
-                    "Login",
-                    use_container_width=True,
-                    type="primary" if st.session_state["show_login"] else "secondary"
-                ):
+                if st.button("Login", use_container_width=True):
                     st.session_state["show_login"] = True
                     st.rerun()
 
             with col2:
-                if st.button(
-                    "Register",
-                    use_container_width=True,
-                    type="primary" if not st.session_state["show_login"] else "secondary"
-                ):
+                if st.button("Register", use_container_width=True):
                     st.session_state["show_login"] = False
                     st.rerun()
 
@@ -86,8 +174,7 @@ def show_authentication():
 
                     login_button = st.form_submit_button(
                         "Login to Dashboard",
-                        use_container_width=True,
-                        type="primary"
+                        use_container_width=True
                     )
 
                     if login_button:
@@ -140,8 +227,7 @@ def show_authentication():
 
                     register_button = st.form_submit_button(
                         "Create Account",
-                        use_container_width=True,
-                        type="primary"
+                        use_container_width=True
                     )
 
                     if register_button:
