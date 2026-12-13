@@ -15,9 +15,7 @@ st.set_page_config(
 )
 
 
-# ==========================================
-# FILE LOCATIONS
-# ==========================================
+
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -47,9 +45,7 @@ FEATURES = [
 ]
 
 
-# ==========================================
-# LOCATION LIST
-# ==========================================
+
 
 MINDORO_LOCATIONS = [
     "Abra de Ilog",
@@ -81,9 +77,7 @@ MINDORO_LOCATIONS = [
 ]
 
 
-# ==========================================
-# FILE FUNCTIONS
-# ==========================================
+
 
 def find_file(candidates):
 
@@ -99,9 +93,7 @@ GZ_FILE = find_file(GZ_CANDIDATES)
 MODEL_FILE = find_file(MODEL_CANDIDATES)
 
 
-# ==========================================
-# LOAD DATA
-# ==========================================
+
 
 @st.cache_data
 def load_data(path):
@@ -125,9 +117,6 @@ def load_model(path):
     return joblib.load(path)
 
 
-# ==========================================
-# NORMALIZE LOCATION
-# ==========================================
 
 def normalize_location_column(df):
 
@@ -172,9 +161,7 @@ def normalize_location_column(df):
     return df
 
 
-# ==========================================
-# WEATHER CONDITION LABEL
-# ==========================================
+
 
 def get_weather_condition(prediction, values):
 
@@ -210,9 +197,6 @@ def get_weather_condition(prediction, values):
         return "☁️ Cloudy"
 
 
-# ==========================================
-# CHANGE PASSWORD
-# ==========================================
 
 def show_change_password(user):
 
@@ -287,9 +271,7 @@ def show_change_password(user):
                     st.error(message)
 
 
-# ==========================================
-# DASHBOARD
-# ==========================================
+
 
 def show_dashboard(df):
 
@@ -362,9 +344,7 @@ def show_dashboard(df):
         )
 
 
-# ==========================================
-# WEATHER PREDICTION
-# ==========================================
+
 
 def show_prediction(df, model):
 
@@ -397,7 +377,7 @@ def show_prediction(df, model):
 
         return
 
-    # Keep all locations actually present in the dataset.
+  
     locations = sorted(
         df["location"].dropna().unique().tolist(),
         key=str.casefold
@@ -411,7 +391,6 @@ def show_prediction(df, model):
 
         return
 
-    # Prefer San Jose as the initial selection.
     default_index = next(
         (
             i for i, location in enumerate(locations)
@@ -426,7 +405,7 @@ def show_prediction(df, model):
         index=default_index
     )
 
-    # Case-insensitive exact location matching.
+    
     location_data = df[
         df["location"].str.casefold()
         == selected_location.strip().casefold()
@@ -557,9 +536,6 @@ def show_prediction(df, model):
             )
 
 
-# ==========================================
-# ANALYTICS
-# ==========================================
 
 def show_analytics(df):
 
@@ -639,9 +615,7 @@ def show_analytics(df):
         st.line_chart(trend_data)
 
 
-# ==========================================
-# WEATHER RECORDS
-# ==========================================
+
 
 def show_weather_records(df):
 
@@ -739,9 +713,6 @@ def show_weather_records(df):
     )
 
 
-# ==========================================
-# MY ACCOUNT
-# ==========================================
 
 def show_account(user):
 
@@ -774,9 +745,7 @@ def show_account(user):
     show_change_password(user)
 
 
-# ==========================================
-# MAIN APPLICATION
-# ==========================================
+
 
 def main():
 
@@ -798,10 +767,7 @@ def main():
 
         st.stop()
 
-    # ======================================
-    # FIND DATASET
-    # ======================================
-
+    
     if DATA_FILE:
 
         selected_data_file = DATA_FILE
@@ -824,9 +790,7 @@ def main():
 
         st.stop()
 
-    # ======================================
-    # FIND MODEL
-    # ======================================
+   
 
     if not MODEL_FILE:
 
@@ -840,9 +804,7 @@ def main():
 
         st.stop()
 
-    # ======================================
-    # LOAD DATA AND MODEL
-    # ======================================
+   
 
     try:
 
@@ -876,9 +838,7 @@ def main():
 
         st.stop()
 
-    # ======================================
-    # SIDEBAR NAVIGATION
-    # ======================================
+   
 
     with st.sidebar:
 
@@ -922,9 +882,7 @@ def main():
 
             logout()
 
-    # ======================================
-    # DISPLAY PAGES
-    # ======================================
+ 
 
     if page == "Dashboard":
 
