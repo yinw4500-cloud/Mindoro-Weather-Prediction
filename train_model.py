@@ -5,13 +5,11 @@ import pandas as pd
 
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.model_selection import train_test_split
-from sklearn.metrics import accuracy_score
 from sklearn.compose import ColumnTransformer
 from sklearn.preprocessing import OneHotEncoder
 from sklearn.pipeline import Pipeline
+from sklearn.metrics import accuracy_score
 
-
-# FILE LOCATIONS
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 DATA_FILE = os.path.join(
@@ -22,9 +20,7 @@ MODEL_FILE = os.path.join(
     BASE_DIR, "models", "weather_model.pkl"
 )
 
-
-# WEATHER INFORMATION
-features = [
+FEATURES = [
     "T2M",
     "T2M_MAX",
     "T2M_MIN",
@@ -35,30 +31,20 @@ features = [
 
 
 def main():
-
-    print("Loading weather records...")
+    print("Loading weather dataset...")
 
     data = pd.read_csv(DATA_FILE)
-
     data.columns = data.columns.str.strip()
 
-    # Clean location names
     data["location"] = data["location"].astype(str).str.strip()
 
-    # Remove incomplete records
     data = data.dropna(
-        subset=["location"] + features + ["rain_tomorrow"]
+        subset=["location"] + FEATURES + ["rain_tomorrow"]
     )
 
-    # Prepare information for training
-    X = data[["location"] + features]
-
+    X = data[["location"] + FEATURES]
     y = data["rain_tomorrow"].astype(int)
 
-    print("Total records:", len(data))
-    print("Total locations:", data["location"].nunique())
-
-    # Teach the model to recognize locations
     location_encoder = ColumnTransformer(
         transformers=[
             (
@@ -70,11 +56,10 @@ def main():
         remainder="passthrough"
     )
 
-    # Create the prediction algorithm
     model = Pipeline([
-        ("location_encoder", location_encoder),
+        ("encoder", location_encoder),
         (
-            "decision_tree",
+            "classifier",
             DecisionTreeClassifier(
                 max_depth=8,
                 random_state=42,
@@ -83,7 +68,6 @@ def main():
         )
     ])
 
-    # Divide records for training and testing
     X_train, X_test, y_train, y_test = train_test_split(
         X,
         y,
@@ -92,25 +76,18 @@ def main():
         stratify=y
     )
 
-    print("Training weather prediction model...")
-
-    # Train the model
+    print("Training model...")
     model.fit(X_train, y_train)
 
-    # Test the model
     predictions = model.predict(X_test)
 
     accuracy = accuracy_score(y_test, predictions)
 
-    # Save the model
-    os.makedirs(
-        os.path.dirname(MODEL_FILE),
-        exist_ok=True
-    )
+    os.makedirs(os.path.dirname(MODEL_FILE), exist_ok=True)
 
     joblib.dump(model, MODEL_FILE)
 
-    print("\nTRAINING COMPLETE")
+    print("Training complete!")
     print("Accuracy:", round(accuracy * 100, 2), "%")
     print("Model saved:", MODEL_FILE)
 
