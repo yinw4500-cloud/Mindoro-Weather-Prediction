@@ -36,6 +36,7 @@ def show_authentication():
                 rgba(5, 25, 20, 0.75)
             ),
             url("https://commons.wikimedia.org/wiki/Special:FilePath/Mountain_of_Mindoro_Philippines.jpg");
+
         background-size: cover;
         background-position: center;
         background-attachment: fixed;
@@ -103,6 +104,7 @@ def show_authentication():
     left, center, right = st.columns([1, 1.5, 1])
 
     with center:
+
         with st.container(border=True):
 
             col1, col2 = st.columns(2)
@@ -122,6 +124,7 @@ def show_authentication():
             if st.session_state["show_login"]:
 
                 st.subheader("Welcome Back")
+
                 st.caption("Log in to your teacher account.")
 
                 username = st.text_input(
@@ -141,15 +144,21 @@ def show_authentication():
                 ):
 
                     if not username or not password:
-                        st.warning("Please enter your username and password.")
+                        st.warning(
+                            "Please enter your username and password."
+                        )
 
                     else:
-                        user = authenticate_user(username, password)
+                        user = authenticate_user(
+                            username.strip(),
+                            password
+                        )
 
                         if user:
                             st.session_state["authenticated"] = True
                             st.session_state["current_user"] = user
                             st.session_state["registration_message"] = ""
+
                             st.rerun()
 
                         else:
@@ -158,7 +167,10 @@ def show_authentication():
             else:
 
                 st.subheader("Create Teacher Account")
-                st.caption("Register to access Mindoro Weather AI.")
+
+                st.caption(
+                    "Register your teacher account to access Mindoro Weather AI."
+                )
 
                 username = st.text_input(
                     "Username",
@@ -178,30 +190,36 @@ def show_authentication():
                 )
 
                 if st.button(
-                    "Create Account",
+                    "Create Teacher Account",
                     use_container_width=True
                 ):
 
                     if not username or not password or not confirm_password:
+
                         st.warning("Please complete all fields.")
 
                     elif password != confirm_password:
+
                         st.error("Passwords do not match.")
 
                     elif len(password) < 8:
-                        st.error("Password must contain at least 8 characters.")
+
+                        st.error(
+                            "Password must contain at least 8 characters."
+                        )
 
                     else:
+
                         success, message = register_user(
                             username.strip(),
                             password
                         )
 
                         if success:
+
                             st.session_state["show_login"] = True
-                            st.session_state["registration_message"] = (
-                                "Account created successfully! Please log in."
-                            )
+
+                            st.session_state["registration_message"] = message
 
                             for key in [
                                 "register_username",
@@ -216,14 +234,18 @@ def show_authentication():
                             st.error(message)
 
     if st.session_state["registration_message"]:
+
         st.success(st.session_state["registration_message"])
+
         st.session_state["registration_message"] = ""
 
     return False
 
 
 def logout():
+
     st.session_state["authenticated"] = False
     st.session_state["current_user"] = None
     st.session_state["show_login"] = True
+
     st.rerun()
