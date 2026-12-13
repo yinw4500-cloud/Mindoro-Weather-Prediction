@@ -65,37 +65,58 @@ WEATHER_LABELS = {
 
 
 # ==========================================
-# MINDORO LOCATIONS
+# DATA SOURCE INFORMATION
 # ==========================================
 
-MINDORO_LOCATIONS = [
-    "Abra de Ilog",
-    "Calintaan",
-    "Looc",
-    "Lubang",
-    "Magsaysay",
-    "Mamburao",
-    "Paluan",
-    "Rizal",
-    "Sablayan",
-    "San Jose",
-    "Santa Cruz",
-    "Baco",
-    "Bansud",
-    "Bongabong",
-    "Bulalacao",
-    "Calapan City",
-    "Gloria",
-    "Mansalay",
-    "Naujan",
-    "Pinamalayan",
-    "Pola",
-    "Puerto Galera",
-    "Roxas",
-    "San Teodoro",
-    "Socorro",
-    "Victoria"
-]
+DATA_SOURCE = {
+    "name": "NASA POWER",
+    "description": (
+        "NASA Prediction of Worldwide Energy Resources "
+        "(POWER) provides meteorological and solar data "
+        "for research and other applications."
+    ),
+    "website": "https://power.larc.nasa.gov/",
+    "api": "https://power.larc.nasa.gov/api/",
+    "documentation": (
+        "https://power.larc.nasa.gov/docs/"
+    ),
+    "data_access": (
+        "https://power.larc.nasa.gov/data-access-viewer/"
+    )
+}
+
+WEATHER_REFERENCES = {
+    "T2M": {
+        "name": "Temperature at 2 Meters",
+        "description": "Average air temperature measured at 2 meters above the surface.",
+        "unit": "°C"
+    },
+    "T2M_MAX": {
+        "name": "Maximum Temperature at 2 Meters",
+        "description": "Maximum air temperature measured at 2 meters.",
+        "unit": "°C"
+    },
+    "T2M_MIN": {
+        "name": "Minimum Temperature at 2 Meters",
+        "description": "Minimum air temperature measured at 2 meters.",
+        "unit": "°C"
+    },
+    "RH2M": {
+        "name": "Relative Humidity at 2 Meters",
+        "description": "Percentage of moisture in the air.",
+        "unit": "%"
+    },
+    "PRECTOTCORR": {
+        "name": "Corrected Precipitation",
+        "description": "Corrected total precipitation or rainfall.",
+        "unit": "mm/day"
+    },
+    "WS10M": {
+        "name": "Wind Speed at 10 Meters",
+        "description": "Wind speed measured 10 meters above the surface.",
+        "unit": "m/s"
+    }
+}
 
 
 # ==========================================
@@ -131,7 +152,6 @@ def load_data(path):
 
     df.columns = df.columns.str.strip()
 
-    # Convert date column
     if "date" in df.columns:
 
         df["date"] = pd.to_datetime(
@@ -204,10 +224,6 @@ def normalize_location_column(df):
 # ==========================================
 
 def get_weather_condition(prediction, values):
-
-    # Decision Tree prediction:
-    # 0 = No Rain
-    # 1 = Rain
 
     if int(prediction) == 1:
 
@@ -312,59 +328,45 @@ def show_dashboard(df):
     st.title("🌦️ Mindoro Weather Dashboard")
 
     st.write(
-        "Welcome to Mindoro Weather Predictions. "
-        "This dashboard provides an overview of weather "
-        "records across the island of Mindoro."
+        "Welcome to Mindoro Weather Prediction. "
+        "This system analyzes weather information "
+        "to help predict possible weather conditions "
+        "across the island of Mindoro."
     )
-
-    total_records = len(df)
 
     total_locations = df["location"].nunique()
 
     col1, col2, col3 = st.columns(3)
 
     col1.metric(
-        "Total Weather Records",
-        f"{total_records:,}"
-    )
-
-    col2.metric(
-        "Total Locations",
+        "Locations Covered",
         f"{total_locations:,}"
     )
 
-    col3.metric(
-        "Weather Features",
+    col2.metric(
+        "Weather Parameters",
         len(FEATURES)
+    )
+
+    col3.metric(
+        "Data Provider",
+        "NASA POWER"
     )
 
     st.divider()
 
-    st.subheader("Weather Dataset Preview")
+    st.subheader("About the Weather Data")
 
-    preview = (
-        df.groupby(
-            "location",
-            group_keys=False
+    st.write(
+        "The system uses six meteorological parameters "
+        "for weather analysis and machine learning predictions."
+    )
+
+    for feature in FEATURES:
+
+        st.write(
+            f"• **{WEATHER_LABELS[feature]}**"
         )
-        .head(2)
-    )
-
-    st.dataframe(
-        preview,
-        use_container_width=True,
-        hide_index=True
-    )
-
-    st.subheader("Weather Records by Location")
-
-    location_counts = (
-        df["location"]
-        .value_counts()
-        .sort_values(ascending=False)
-    )
-
-    st.bar_chart(location_counts)
 
     if "date" in df.columns:
 
@@ -372,11 +374,29 @@ def show_dashboard(df):
 
         if not valid_dates.empty:
 
-            st.caption(
-                f"Dataset coverage: "
-                f"{valid_dates.min().date()} "
-                f"to {valid_dates.max().date()}"
+            st.divider()
+
+            st.subheader("Dataset Coverage")
+
+            col1, col2 = st.columns(2)
+
+            col1.metric(
+                "Starting Date",
+                str(valid_dates.min().date())
             )
+
+            col2.metric(
+                "Ending Date",
+                str(valid_dates.max().date())
+            )
+
+    st.divider()
+
+    st.info(
+        "Visit the Data References page to learn about "
+        "the weather data provider, official documentation, "
+        "and the sources of the parameters used by this system."
+    )
 
 
 # ==========================================
@@ -397,7 +417,6 @@ def show_prediction(df, model):
         st.error("Trained weather model not found.")
         return
 
-    # Check required columns
     missing_features = [
         feature for feature in FEATURES
         if feature not in df.columns
@@ -412,7 +431,6 @@ def show_prediction(df, model):
 
         return
 
-    # Get all locations from dataset
     locations = sorted(
         df["location"].dropna().unique().tolist(),
         key=str.casefold
@@ -423,7 +441,6 @@ def show_prediction(df, model):
         st.error("No locations found in the dataset.")
         return
 
-    # Select San Jose by default if available
     default_index = next(
         (
             i for i, location in enumerate(locations)
@@ -438,7 +455,6 @@ def show_prediction(df, model):
         index=default_index
     )
 
-    # Find selected location
     location_data = df[
         df["location"].str.casefold()
         == selected_location.strip().casefold()
@@ -452,17 +468,14 @@ def show_prediction(df, model):
 
         return
 
-    # Sort records by date
     if "date" in location_data.columns:
 
         location_data = location_data.sort_values("date")
 
-    # Get latest weather record
     latest_record = location_data.iloc[-1]
 
     st.success(
-        f"Found {len(location_data):,} weather records "
-        f"for {selected_location}."
+        f"Weather data loaded for {selected_location}."
     )
 
     st.subheader(
@@ -471,7 +484,7 @@ def show_prediction(df, model):
 
     st.caption(
         "The values below come from the latest available "
-        "weather record. You can change them before predicting."
+        "dataset entry. You can change them before predicting."
     )
 
     values = {}
@@ -509,16 +522,13 @@ def show_prediction(df, model):
 
         try:
 
-            # Prepare weather information
             input_data = pd.DataFrame(
                 [values],
                 columns=FEATURES
             )
 
-            # Get Decision Tree prediction
             prediction = model.predict(input_data)[0]
 
-            # Get predicted weather condition
             condition = get_weather_condition(
                 prediction,
                 values
@@ -546,7 +556,6 @@ def show_prediction(df, model):
                     "is unlikely tomorrow."
                 )
 
-            # Show prediction probability if available
             if hasattr(model, "predict_proba"):
 
                 probabilities = model.predict_proba(input_data)[0]
@@ -590,16 +599,6 @@ def show_analytics(df):
         "Explore weather information and trends across Mindoro."
     )
 
-    st.subheader("Weather Records by Location")
-
-    location_counts = (
-        df["location"]
-        .value_counts()
-        .sort_values(ascending=False)
-    )
-
-    st.bar_chart(location_counts)
-
     numeric_features = [
         feature for feature in FEATURES
         if feature in df.columns
@@ -609,8 +608,6 @@ def show_analytics(df):
 
         st.warning("No weather features found.")
         return
-
-    st.divider()
 
     st.subheader("Weather Feature Analysis")
 
@@ -660,102 +657,211 @@ def show_analytics(df):
 
 
 # ==========================================
-# WEATHER RECORDS
+# DATA REFERENCES
 # ==========================================
 
-def show_weather_records(df):
+def show_data_references(df):
 
-    st.title("📋 Weather Records")
+    st.title("📚 Data References")
 
     st.write(
-        "View, search, and filter weather records "
-        "from the dataset."
+        "This page provides information about the external "
+        "weather data sources, documentation, and parameters "
+        "used by the Mindoro Weather Prediction System."
     )
-
-    filtered_df = df.copy()
-
-    locations = sorted(
-        df["location"].dropna().unique().tolist(),
-        key=str.casefold
-    )
-
-    selected_locations = st.multiselect(
-        "Select Locations",
-        locations,
-        default=locations
-    )
-
-    filtered_df = filtered_df[
-        filtered_df["location"].str.casefold().isin(
-            [location.casefold() for location in selected_locations]
-        )
-    ]
-
-    if "date" in df.columns:
-
-        valid_dates = filtered_df["date"].dropna()
-
-        if not valid_dates.empty:
-
-            min_date = valid_dates.min().date()
-            max_date = valid_dates.max().date()
-
-            col1, col2 = st.columns(2)
-
-            with col1:
-
-                start_date = st.date_input(
-                    "Start Date",
-                    value=min_date,
-                    min_value=min_date,
-                    max_value=max_date
-                )
-
-            with col2:
-
-                end_date = st.date_input(
-                    "End Date",
-                    value=max_date,
-                    min_value=min_date,
-                    max_value=max_date
-                )
-
-            if start_date > end_date:
-
-                st.error(
-                    "Start date cannot be later than end date."
-                )
-
-                return
-
-            filtered_df = filtered_df[
-                (filtered_df["date"].dt.date >= start_date)
-                & (filtered_df["date"].dt.date <= end_date)
-            ]
 
     st.divider()
 
-    st.metric(
-        "Filtered Weather Records",
-        f"{len(filtered_df):,}"
+    # --------------------------------------
+    # MAIN DATA PROVIDER
+    # --------------------------------------
+
+    st.subheader("1. Weather Data Provider")
+
+    st.markdown("### 🛰️ NASA POWER")
+
+    st.write(DATA_SOURCE["description"])
+
+    st.markdown(
+        f"**Official Website:** "
+        f"[NASA POWER]({DATA_SOURCE['website']})"
     )
 
+    st.markdown(
+        f"**API Reference:** "
+        f"[NASA POWER API]({DATA_SOURCE['api']})"
+    )
+
+    st.markdown(
+        f"**Documentation:** "
+        f"[Official Documentation]({DATA_SOURCE['documentation']})"
+    )
+
+    st.markdown(
+        f"**Data Access:** "
+        f"[NASA POWER Data Access Viewer]({DATA_SOURCE['data_access']})"
+    )
+
+    st.divider()
+
+    # --------------------------------------
+    # WEATHER PARAMETERS
+    # --------------------------------------
+
+    st.subheader("2. Weather Parameters and References")
+
+    st.write(
+        "The following parameters are used as input features "
+        "by the machine learning model."
+    )
+
+    reference_data = []
+
+    for feature, details in WEATHER_REFERENCES.items():
+
+        reference_data.append({
+            "Parameter": feature,
+            "Description": details["name"],
+            "Meaning": details["description"],
+            "Unit": details["unit"]
+        })
+
+    reference_df = pd.DataFrame(reference_data)
+
     st.dataframe(
-        filtered_df,
+        reference_df,
         use_container_width=True,
         hide_index=True
     )
 
-    csv_data = filtered_df.to_csv(
-        index=False
-    ).encode("utf-8")
+    st.caption(
+        "Parameter names and definitions should be checked "
+        "against the NASA POWER documentation for the exact "
+        "temporal and spatial data configuration used."
+    )
 
-    st.download_button(
-        "Download Weather Records",
-        data=csv_data,
-        file_name="mindoro_weather_records.csv",
-        mime="text/csv",
-        use_container_width=True
+    st.markdown(
+        "[View NASA POWER Documentation]"
+        "(https://power.larc.nasa.gov/docs/)"
+    )
+
+    st.divider()
+
+    # --------------------------------------
+    # HOW DATA IS USED
+    # --------------------------------------
+
+    st.subheader("3. How the Data is Used")
+
+    st.markdown(
+        """
+        **Dataset**
+
+        The collected weather information is stored in the
+        system's CSV dataset.
+
+        **Machine Learning Training**
+
+        The weather parameters are used to train the
+        Decision Tree model to classify weather conditions
+        into Rain or No Rain.
+
+        **Weather Prediction**
+
+        The latest available weather values for a selected
+        location are used as the starting inputs for prediction.
+
+        **Weather Analytics**
+
+        The dataset is used to calculate averages, summaries,
+        and weather trends for the covered locations.
+        """
+    )
+
+    st.divider()
+
+    # --------------------------------------
+    # DATASET INFORMATION
+    # --------------------------------------
+
+    st.subheader("4. Dataset Information")
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+
+        st.metric(
+            "Locations Covered",
+            f"{df['location'].nunique():,}"
+        )
+
+    with col2:
+
+        st.metric(
+            "Weather Parameters",
+            len([
+                feature for feature in FEATURES
+                if feature in df.columns
+            ])
+        )
+
+    if "date" in df.columns:
+
+        valid_dates = df["date"].dropna()
+
+        if not valid_dates.empty:
+
+            st.write(
+                f"**Dataset Date Range:** "
+                f"{valid_dates.min().date()} "
+                f"to {valid_dates.max().date()}"
+            )
+
+    # Show coordinates only if present in dataset
+
+    coordinate_columns = [
+        column for column in df.columns
+        if column.lower() in [
+            "latitude",
+            "longitude",
+            "lat",
+            "lon",
+            "long"
+        ]
+    ]
+
+    if coordinate_columns:
+
+        st.write("**Available Location Coordinates**")
+
+        st.dataframe(
+            df[
+                ["location"] + coordinate_columns
+            ].drop_duplicates(),
+            use_container_width=True,
+            hide_index=True
+        )
+
+    st.divider()
+
+    # --------------------------------------
+    # SOURCE VERIFICATION
+    # --------------------------------------
+
+    st.subheader("5. Source Verification")
+
+    st.info(
+        "NASA POWER is listed as the intended reference "
+        "provider. Verify that the CSV dataset was actually "
+        "downloaded from NASA POWER before presenting this "
+        "attribution as a confirmed source."
+    )
+
+    st.write(
+        "For complete documentation, record the original "
+        "API request, coordinates, date range, parameters, "
+        "temporal resolution, and retrieval date used when "
+        "collecting the dataset."
     )
 
 
@@ -800,7 +906,6 @@ def show_account(user):
 
 def main():
 
-    # Check login
     if not show_authentication():
 
         st.stop()
@@ -816,7 +921,10 @@ def main():
         logout()
         st.stop()
 
-    # Find dataset
+    # --------------------------------------
+    # FIND DATASET
+    # --------------------------------------
+
     if DATA_FILE:
 
         selected_data_file = DATA_FILE
@@ -837,7 +945,10 @@ def main():
 
         st.stop()
 
-    # Find model
+    # --------------------------------------
+    # FIND MODEL
+    # --------------------------------------
+
     if not MODEL_FILE:
 
         st.error("Trained Decision Tree model not found.")
@@ -850,7 +961,10 @@ def main():
 
         st.stop()
 
-    # Load dataset and model
+    # --------------------------------------
+    # LOAD DATA AND MODEL
+    # --------------------------------------
+
     try:
 
         df = load_data(selected_data_file)
@@ -899,7 +1013,7 @@ def main():
                 "Dashboard",
                 "Weather Prediction",
                 "Analytics",
-                "Weather Records",
+                "Data References",
                 "My Account"
             ]
         )
@@ -933,9 +1047,9 @@ def main():
 
         show_analytics(df)
 
-    elif page == "Weather Records":
+    elif page == "Data References":
 
-        show_weather_records(df)
+        show_data_references(df)
 
     elif page == "My Account":
 
