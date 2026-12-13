@@ -27,52 +27,71 @@ def show_authentication():
     if st.session_state["authenticated"]:
         return True
 
-    
-st.markdown("""
-<style>
-.stApp {
-    background:
-        linear-gradient(rgba(0,0,0,0.45), rgba(0,0,0,0.45)),
-        url("https://commons.wikimedia.org/wiki/Special:FilePath/Mount_Halcon.jpg");
-    background-size: cover;
-    background-position: center;
-    background-attachment: fixed;
-}
+    st.markdown("""
+    <style>
+    .stApp {
+        background-image:
+            linear-gradient(
+                rgba(0, 0, 0, 0.40),
+                rgba(0, 0, 0, 0.55)
+            ),
+            url("https://commons.wikimedia.org/wiki/Special:FilePath/Mountain_of_Mindoro_Philippines.jpg");
 
-/* Solid black login panel */
-div[data-testid="stVerticalBlockBorderWrapper"] {
-    background-color: #000000 !important;
-    background: #000000 !important;
-    opacity: 1 !important;
-    border: 1px solid #444444 !important;
-    border-radius: 15px !important;
-    padding: 25px !important;
-}
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        background-attachment: fixed;
+    }
 
-/* White panel text */
-div[data-testid="stVerticalBlockBorderWrapper"] p,
-div[data-testid="stVerticalBlockBorderWrapper"] h1,
-div[data-testid="stVerticalBlockBorderWrapper"] h2,
-div[data-testid="stVerticalBlockBorderWrapper"] h3,
-div[data-testid="stVerticalBlockBorderWrapper"] label {
-    color: #ffffff !important;
-}
+    [data-testid="stHeader"] {
+        background: transparent;
+    }
 
-/* White input fields */
-div[data-testid="stVerticalBlockBorderWrapper"] input {
-    background-color: #ffffff !important;
-    color: #000000 !important;
-    -webkit-text-fill-color: #000000 !important;
-}
+    /* Solid black panel */
+    div[data-testid="stVerticalBlockBorderWrapper"] {
+        background: #000000 !important;
+        background-color: #000000 !important;
+        border: 1px solid #444444 !important;
+        border-radius: 15px !important;
+        padding: 20px !important;
+        opacity: 1 !important;
+    }
 
-/* Green buttons */
-div[data-testid="stVerticalBlockBorderWrapper"] button {
-    background-color: #245c43 !important;
-    color: #ffffff !important;
-}
-</style>
-""", unsafe_allow_html=True)
+    div[data-testid="stVerticalBlockBorderWrapper"] > div {
+        background: #000000 !important;
+        background-color: #000000 !important;
+    }
 
+    /* White text */
+    div[data-testid="stVerticalBlockBorderWrapper"] h1,
+    div[data-testid="stVerticalBlockBorderWrapper"] h2,
+    div[data-testid="stVerticalBlockBorderWrapper"] h3,
+    div[data-testid="stVerticalBlockBorderWrapper"] p,
+    div[data-testid="stVerticalBlockBorderWrapper"] label,
+    div[data-testid="stVerticalBlockBorderWrapper"] [data-testid="stWidgetLabel"] {
+        color: #ffffff !important;
+    }
+
+    /* Input fields */
+    div[data-testid="stVerticalBlockBorderWrapper"] input {
+        background-color: #ffffff !important;
+        color: #000000 !important;
+        -webkit-text-fill-color: #000000 !important;
+        border: 1px solid #aaaaaa !important;
+    }
+
+    /* Buttons */
+    div[data-testid="stVerticalBlockBorderWrapper"] button {
+        background-color: #245c43 !important;
+        color: #ffffff !important;
+        border: none !important;
+    }
+
+    div[data-testid="stVerticalBlockBorderWrapper"] button p {
+        color: #ffffff !important;
+    }
+
+    </style>
     """, unsafe_allow_html=True)
 
     st.markdown("")
@@ -83,11 +102,7 @@ div[data-testid="stVerticalBlockBorderWrapper"] button {
         🌦️ Mindoro Weather Prediction
     </h1>
 
-    <p style="
-        text-align:center;
-        color:white;
-        font-size:16px;
-    ">
+    <p style="text-align:center; color:white;">
         Weather Prediction System for the Island of Mindoro
     </p>
     """, unsafe_allow_html=True)
@@ -125,9 +140,11 @@ div[data-testid="stVerticalBlockBorderWrapper"] button {
             st.divider()
 
             if st.session_state["registration_message"]:
+
                 st.success(
                     st.session_state["registration_message"]
                 )
+
                 st.session_state["registration_message"] = ""
 
             if st.session_state["show_login"]:
@@ -145,13 +162,14 @@ div[data-testid="stVerticalBlockBorderWrapper"] button {
                     )
 
                     login_button = st.form_submit_button(
-                        "Login",
+                        "Login to Dashboard",
                         use_container_width=True
                     )
 
                     if login_button:
 
                         if not username or not password:
+
                             st.warning(
                                 "Please enter your username and password."
                             )
@@ -171,6 +189,7 @@ div[data-testid="stVerticalBlockBorderWrapper"] button {
                                 st.rerun()
 
                             else:
+
                                 st.error(
                                     "Invalid username or password."
                                 )
@@ -233,6 +252,7 @@ div[data-testid="stVerticalBlockBorderWrapper"] button {
                                 st.rerun()
 
                             else:
+
                                 st.error(message)
 
     return False
