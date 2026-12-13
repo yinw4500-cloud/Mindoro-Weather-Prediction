@@ -12,7 +12,6 @@ def show_authentication():
 
     initialize_database()
 
-    # Initialize session state
     if "authenticated" not in st.session_state:
         st.session_state["authenticated"] = False
 
@@ -22,201 +21,209 @@ def show_authentication():
     if "show_login" not in st.session_state:
         st.session_state["show_login"] = False
 
-    # Already logged in
+    if "registration_message" not in st.session_state:
+        st.session_state["registration_message"] = ""
+
     if st.session_state["authenticated"]:
         return True
 
-    # SYSTEM TITLE
-    st.markdown(
-        """
-        <h1 style="text-align:center;">
-            🌦️ Mindoro Weather AI
-        </h1>
-        <p style="text-align:center;">
-            Mindoro-Wide Weather Prediction System
-        </p>
-        """,
-        unsafe_allow_html=True
-    )
+    st.markdown("""
+    <style>
+    .stApp {
+        background-image:
+            linear-gradient(
+                rgba(5, 25, 20, 0.60),
+                rgba(5, 25, 20, 0.75)
+            ),
+            url("https://commons.wikimedia.org/wiki/Special:FilePath/Mountain_of_Mindoro_Philippines.jpg");
+        background-size: cover;
+        background-position: center;
+        background-attachment: fixed;
+    }
+
+    [data-testid="stHeader"] {
+        background: transparent;
+    }
+
+    .main .block-container {
+        padding-top: 3rem;
+        padding-bottom: 3rem;
+    }
+
+    .auth-title {
+        text-align: center;
+        color: white;
+        font-size: 40px;
+        font-weight: bold;
+        text-shadow: 2px 2px 8px black;
+    }
+
+    .auth-subtitle {
+        text-align: center;
+        color: white;
+        font-size: 16px;
+        margin-bottom: 25px;
+        text-shadow: 1px 1px 5px black;
+    }
+
+    [data-testid="stVerticalBlockBorderWrapper"] {
+        background: rgba(255, 255, 255, 0.95);
+        border-radius: 18px;
+        padding: 20px;
+    }
+
+    div.stButton > button {
+        background-color: #245c43;
+        color: white;
+        border-radius: 10px;
+        border: none;
+        height: 45px;
+        font-weight: 600;
+    }
+
+    div.stButton > button:hover {
+        background-color: #347b58;
+        color: white;
+    }
+    </style>
+    """, unsafe_allow_html=True)
+
+    st.markdown("""
+    <div class="auth-title">
+        🌦️ Mindoro Weather AI
+    </div>
+
+    <div class="auth-subtitle">
+        Weather Prediction System for the Island of Mindoro
+    </div>
+    """, unsafe_allow_html=True)
 
     st.divider()
 
-    left, center, right = st.columns([1, 2, 1])
+    left, center, right = st.columns([1, 1.5, 1])
 
     with center:
+        with st.container(border=True):
 
-        # LOGIN / REGISTER SELECTOR
-        page = st.radio(
-            "Select Account",
-            ["Login", "Register"],
-            index=0 if st.session_state["show_login"] else 1,
-            horizontal=True
-        )
+            col1, col2 = st.columns(2)
 
-        # =========================
-        # LOGIN PAGE
-        # =========================
+            with col1:
+                if st.button("Login", use_container_width=True):
+                    st.session_state["show_login"] = True
+                    st.rerun()
 
-        if page == "Login":
+            with col2:
+                if st.button("Register", use_container_width=True):
+                    st.session_state["show_login"] = False
+                    st.rerun()
 
-            st.session_state["show_login"] = True
+            st.divider()
 
-            st.subheader("Welcome Back")
+            if st.session_state["show_login"]:
 
-            username = st.text_input(
-                "Username",
-                key="login_username"
-            )
+                st.subheader("Welcome Back")
+                st.caption("Log in to your teacher account.")
 
-            password = st.text_input(
-                "Password",
-                type="password",
-                key="login_password"
-            )
+                username = st.text_input(
+                    "Username",
+                    key="login_username"
+                )
 
-            if st.button(
-                "Login",
-                use_container_width=True
-            ):
+                password = st.text_input(
+                    "Password",
+                    type="password",
+                    key="login_password"
+                )
 
-                if not username or not password:
+                if st.button(
+                    "Login to Dashboard",
+                    use_container_width=True
+                ):
 
-                    st.warning(
-                        "Please enter your username and password."
-                    )
-
-                else:
-
-                    user = authenticate_user(
-                        username.strip(),
-                        password
-                    )
-
-                    if user:
-
-                        st.session_state["authenticated"] = True
-                        st.session_state["current_user"] = user
-
-                        st.success("Login successful!")
-
-                        st.rerun()
+                    if not username or not password:
+                        st.warning("Please enter your username and password.")
 
                     else:
+                        user = authenticate_user(username, password)
 
-                        st.error(
-                            "Invalid username or password."
-                        )
+                        if user:
+                            st.session_state["authenticated"] = True
+                            st.session_state["current_user"] = user
+                            st.session_state["registration_message"] = ""
+                            st.rerun()
 
-        # =========================
-        # REGISTRATION PAGE
-        # =========================
+                        else:
+                            st.error("Invalid username or password.")
 
-        else:
+            else:
 
-            st.session_state["show_login"] = False
+                st.subheader("Create Teacher Account")
+                st.caption("Register to access Mindoro Weather AI.")
 
-            st.subheader("Create Your Account")
+                username = st.text_input(
+                    "Username",
+                    key="register_username"
+                )
 
-            full_name = st.text_input(
-                "Full Name",
-                key="register_full_name"
-            )
+                password = st.text_input(
+                    "Create Password",
+                    type="password",
+                    key="register_password"
+                )
 
-            email = st.text_input(
-                "Email Address",
-                key="register_email"
-            )
+                confirm_password = st.text_input(
+                    "Confirm Password",
+                    type="password",
+                    key="register_confirm_password"
+                )
 
-            username = st.text_input(
-                "Choose Username",
-                key="register_username"
-            )
+                if st.button(
+                    "Create Account",
+                    use_container_width=True
+                ):
 
-            password = st.text_input(
-                "Create Password",
-                type="password",
-                key="register_password"
-            )
+                    if not username or not password or not confirm_password:
+                        st.warning("Please complete all fields.")
 
-            confirm_password = st.text_input(
-                "Confirm Password",
-                type="password",
-                key="register_confirm_password"
-            )
+                    elif password != confirm_password:
+                        st.error("Passwords do not match.")
 
-            if st.button(
-                "Create Account",
-                use_container_width=True
-            ):
-
-                if not all([
-                    full_name.strip(),
-                    email.strip(),
-                    username.strip(),
-                    password,
-                    confirm_password
-                ]):
-
-                    st.error(
-                        "Please complete all fields."
-                    )
-
-                elif password != confirm_password:
-
-                    st.error(
-                        "Passwords do not match."
-                    )
-
-                elif len(password) < 8:
-
-                    st.error(
-                        "Password must contain at least 8 characters."
-                    )
-
-                else:
-
-                    success, message = register_user(
-                        full_name.strip(),
-                        email.strip(),
-                        username.strip(),
-                        password
-                    )
-
-                    if success:
-
-                        st.session_state["show_login"] = True
-
-                        # Clear registration fields
-                        for key in [
-                            "register_full_name",
-                            "register_email",
-                            "register_username",
-                            "register_password",
-                            "register_confirm_password"
-                        ]:
-                            st.session_state.pop(key, None)
-
-                        st.success(
-                            "Account created successfully! Please log in."
-                        )
-
-                        st.rerun()
+                    elif len(password) < 8:
+                        st.error("Password must contain at least 8 characters.")
 
                     else:
+                        success, message = register_user(
+                            username.strip(),
+                            password
+                        )
 
-                        st.error(message)
+                        if success:
+                            st.session_state["show_login"] = True
+                            st.session_state["registration_message"] = (
+                                "Account created successfully! Please log in."
+                            )
+
+                            for key in [
+                                "register_username",
+                                "register_password",
+                                "register_confirm_password"
+                            ]:
+                                st.session_state.pop(key, None)
+
+                            st.rerun()
+
+                        else:
+                            st.error(message)
+
+    if st.session_state["registration_message"]:
+        st.success(st.session_state["registration_message"])
+        st.session_state["registration_message"] = ""
 
     return False
 
 
-# =========================
-# LOGOUT FUNCTION
-# =========================
-
 def logout():
-
     st.session_state["authenticated"] = False
     st.session_state["current_user"] = None
     st.session_state["show_login"] = True
-
     st.rerun()
