@@ -19,7 +19,7 @@ def show_authentication():
         st.session_state["current_user"] = None
 
     if "show_login" not in st.session_state:
-        st.session_state["show_login"] = False
+        st.session_state["show_login"] = True
 
     if "registration_message" not in st.session_state:
         st.session_state["registration_message"] = ""
@@ -27,55 +27,40 @@ def show_authentication():
     if st.session_state["authenticated"]:
         return True
 
+    st.markdown("")
+    st.markdown("")
+    st.markdown("")
+
     st.markdown(
-        """
-        ![Mindoro Nature](https://commons.wikimedia.org/wiki/Special:FilePath/Mountain_of_Mindoro_Philippines.jpg)
-        """
+        "<h1 style='text-align:center;'>🌦️ Mindoro Weather Prediction</h1>",
+        unsafe_allow_html=True
     )
 
     st.markdown(
-        """
-        # 🌦️ Mindoro Weather Prediction
-        ### Weather Prediction System for the Island of Mindoro
-        """
+        "<p style='text-align:center;'>Weather Prediction System for the Island of Mindoro</p>",
+        unsafe_allow_html=True
     )
 
-    st.divider()
+    st.markdown("")
+    st.markdown("")
 
-    left, center, right = st.columns([1, 1.5, 1])
+    left, center, right = st.columns([1.5, 1, 1.5])
 
     with center:
 
-        with st.container():
+        with st.container(border=True):
 
-            st.markdown(
-                """
-                <div style="
-                    background-color: black;
-                    color: white;
-                    padding: 20px;
-                    border-radius: 15px;
-                    text-align: center;
-                ">
-                    <h2 style="color: white;">
-                        Mindoro Weather Prediction
-                    </h2>
-                    <p style="color: white;">
-                        Your Account
-                    </p>
-                </div>
-                """,
-                unsafe_allow_html=True
-            )
+            st.markdown("### Mindoro Weather Prediction")
+            st.caption("Your Account")
 
-            col1, col2 = st.columns(2)
+            login_col, register_col = st.columns(2)
 
-            with col1:
+            with login_col:
                 if st.button("Login", use_container_width=True):
                     st.session_state["show_login"] = True
                     st.rerun()
 
-            with col2:
+            with register_col:
                 if st.button("Register", use_container_width=True):
                     st.session_state["show_login"] = False
                     st.rerun()
@@ -83,15 +68,16 @@ def show_authentication():
             st.divider()
 
             if st.session_state["registration_message"]:
+
                 st.success(
                     st.session_state["registration_message"]
                 )
+
                 st.session_state["registration_message"] = ""
 
             if st.session_state["show_login"]:
 
-                st.subheader("Welcome Back")
-
+                st.markdown("#### Welcome Back")
                 st.caption("Log in to your account.")
 
                 with st.form("login_form"):
@@ -104,13 +90,14 @@ def show_authentication():
                     )
 
                     login_button = st.form_submit_button(
-                        "Login to Dashboard",
+                        "Login",
                         use_container_width=True
                     )
 
                     if login_button:
 
                         if not username or not password:
+
                             st.warning("Please enter your username and password.")
 
                         else:
@@ -128,12 +115,12 @@ def show_authentication():
                                 st.rerun()
 
                             else:
+
                                 st.error("Invalid username or password.")
 
             else:
 
-                st.subheader("Register Account")
-
+                st.markdown("#### Register Account")
                 st.caption("Create your account.")
 
                 with st.form("register_form"):
@@ -158,12 +145,15 @@ def show_authentication():
                     if register_button:
 
                         if not username or not password or not confirm_password:
+
                             st.warning("Please complete all fields.")
 
                         elif password != confirm_password:
+
                             st.error("Passwords do not match.")
 
                         elif len(password) < 8:
+
                             st.error("Password must contain at least 8 characters.")
 
                         else:
@@ -184,6 +174,7 @@ def show_authentication():
                                 st.rerun()
 
                             else:
+
                                 st.error(message)
 
     return False
