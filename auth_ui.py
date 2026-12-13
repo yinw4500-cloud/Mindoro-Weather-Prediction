@@ -27,21 +27,76 @@ def show_authentication():
     if st.session_state["authenticated"]:
         return True
 
-    st.markdown("")
+    st.markdown("""
+    <style>
+    .stApp {
+        background:
+            linear-gradient(
+                rgba(0, 0, 0, 0.45),
+                rgba(0, 0, 0, 0.60)
+            ),
+            url("https://commons.wikimedia.org/wiki/Special:FilePath/Mount_Halcon.jpg");
+
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        background-attachment: fixed;
+    }
+
+    [data-testid="stHeader"] {
+        background: transparent;
+    }
+
+    [data-testid="stVerticalBlockBorderWrapper"] {
+        background-color: #000000 !important;
+        border: 1px solid #555555;
+        border-radius: 15px;
+        padding: 20px;
+    }
+
+    [data-testid="stVerticalBlockBorderWrapper"] h1,
+    [data-testid="stVerticalBlockBorderWrapper"] h2,
+    [data-testid="stVerticalBlockBorderWrapper"] h3,
+    [data-testid="stVerticalBlockBorderWrapper"] p,
+    [data-testid="stVerticalBlockBorderWrapper"] label,
+    [data-testid="stVerticalBlockBorderWrapper"] [data-testid="stWidgetLabel"] {
+        color: white !important;
+    }
+
+    [data-testid="stVerticalBlockBorderWrapper"] input {
+        background-color: white !important;
+        color: black !important;
+        -webkit-text-fill-color: black !important;
+    }
+
+    [data-testid="stVerticalBlockBorderWrapper"] button {
+        background-color: #245c43 !important;
+        color: white !important;
+    }
+
+    [data-testid="stVerticalBlockBorderWrapper"] button p {
+        color: white !important;
+    }
+    </style>
+    """, unsafe_allow_html=True)
+
     st.markdown("")
     st.markdown("")
 
-    st.markdown(
-        "<h1 style='text-align:center;'>🌦️ Mindoro Weather Prediction</h1>",
-        unsafe_allow_html=True
-    )
+    st.markdown("""
+    <h1 style="text-align:center; color:white;">
+        🌦️ Mindoro Weather Prediction
+    </h1>
 
-    st.markdown(
-        "<p style='text-align:center;'>Weather Prediction System for the Island of Mindoro</p>",
-        unsafe_allow_html=True
-    )
+    <p style="
+        text-align:center;
+        color:white;
+        font-size:16px;
+    ">
+        Weather Prediction System for the Island of Mindoro
+    </p>
+    """, unsafe_allow_html=True)
 
-    st.markdown("")
     st.markdown("")
 
     left, center, right = st.columns([1, 1.8, 1])
@@ -50,8 +105,15 @@ def show_authentication():
 
         with st.container(border=True):
 
-            st.markdown("### Mindoro Weather Prediction")
-            st.caption("Your Account")
+            st.markdown("""
+            <h2 style="text-align:center; color:white;">
+                Mindoro Weather Prediction
+            </h2>
+
+            <p style="text-align:center; color:white;">
+                Your Account
+            </p>
+            """, unsafe_allow_html=True)
 
             login_col, register_col = st.columns(2)
 
@@ -68,16 +130,14 @@ def show_authentication():
             st.divider()
 
             if st.session_state["registration_message"]:
-
                 st.success(
                     st.session_state["registration_message"]
                 )
-
                 st.session_state["registration_message"] = ""
 
             if st.session_state["show_login"]:
 
-                st.markdown("#### Welcome Back")
+                st.subheader("Welcome Back")
                 st.caption("Log in to your account.")
 
                 with st.form("login_form"):
@@ -97,8 +157,9 @@ def show_authentication():
                     if login_button:
 
                         if not username or not password:
-
-                            st.warning("Please enter your username and password.")
+                            st.warning(
+                                "Please enter your username and password."
+                            )
 
                         else:
 
@@ -115,12 +176,13 @@ def show_authentication():
                                 st.rerun()
 
                             else:
-
-                                st.error("Invalid username or password.")
+                                st.error(
+                                    "Invalid username or password."
+                                )
 
             else:
 
-                st.markdown("#### Register Account")
+                st.subheader("Register Account")
                 st.caption("Create your account.")
 
                 with st.form("register_form"):
@@ -154,7 +216,9 @@ def show_authentication():
 
                         elif len(password) < 8:
 
-                            st.error("Password must contain at least 8 characters.")
+                            st.error(
+                                "Password must contain at least 8 characters."
+                            )
 
                         else:
 
@@ -174,7 +238,6 @@ def show_authentication():
                                 st.rerun()
 
                             else:
-
                                 st.error(message)
 
     return False
