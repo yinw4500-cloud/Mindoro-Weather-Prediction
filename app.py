@@ -15,9 +15,6 @@ st.set_page_config(
 )
 
 
-# ==========================================
-# FILE LOCATIONS
-# ==========================================
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -38,12 +35,12 @@ MODEL_CANDIDATES = [
 
 
 FEATURES = [
-    "T2M",
-    "T2M_MAX",
-    "T2M_MIN",
-    "RH2M",
-    "PRECTOTCORR",
-    "WS10M"
+    "Avg_Temp",
+    "High_Temp",
+    "Low_Temp",
+    "Humidity",
+    "Rainfall",
+    "Wind_Sp"
 ]
 
 
