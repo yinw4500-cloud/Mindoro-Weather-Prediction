@@ -29,11 +29,13 @@ def show_authentication():
 
     st.markdown("""
     <style>
+
+    /* Nature background */
     .stApp {
         background-image:
             linear-gradient(
-                rgba(0, 0, 0, 0.40),
-                rgba(0, 0, 0, 0.55)
+                rgba(0, 0, 0, 0.35),
+                rgba(0, 0, 0, 0.45)
             ),
             url("https://commons.wikimedia.org/wiki/Special:FilePath/Mount_Halcon.jpg");
 
@@ -47,42 +49,59 @@ def show_authentication():
         background: transparent;
     }
 
- 
+    /* Solid Deep Forest Green Panel */
     .st-key-auth_panel {
-        background: #green !important;
-        background-color: #000000 !important;
+        background-color: #173B2D !important;
         background-image: none !important;
         padding: 25px !important;
-        border: 2px solid #444444 !important;
+        border: 1px solid #315B45 !important;
         border-radius: 15px !important;
         opacity: 1 !important;
     }
 
-    .st-key-auth_panel p,
+    /* Keep inner panel areas solid */
+    .st-key-auth_panel [data-testid="stVerticalBlock"] {
+        background-color: #173B2D !important;
+        background-image: none !important;
+    }
+
+    /* White text */
     .st-key-auth_panel h1,
     .st-key-auth_panel h2,
     .st-key-auth_panel h3,
+    .st-key-auth_panel p,
     .st-key-auth_panel label,
     .st-key-auth_panel [data-testid="stWidgetLabel"] {
-        color: white !important;
+        color: #FFFFFF !important;
     }
 
- 
+    /* Input fields */
     .st-key-auth_panel input {
-        background-color: white !important;
-        color: black !important;
-        -webkit-text-fill-color: black !important;
+        background-color: #FFFFFF !important;
+        color: #000000 !important;
+        -webkit-text-fill-color: #000000 !important;
+        border: 1px solid #AAAAAA !important;
     }
 
-
+    /* Buttons */
     .st-key-auth_panel button {
-        background-color: #245c43 !important;
-        color: white !important;
+        background-color: #245C43 !important;
+        color: #FFFFFF !important;
         border: none !important;
+        border-radius: 8px !important;
     }
 
     .st-key-auth_panel button p {
-        color: white !important;
+        color: #FFFFFF !important;
+    }
+
+    .st-key-auth_panel button:hover {
+        background-color: #347B58 !important;
+    }
+
+    /* Divider */
+    .st-key-auth_panel hr {
+        border-color: #557563 !important;
     }
 
     </style>
@@ -92,11 +111,20 @@ def show_authentication():
     st.markdown("")
 
     st.markdown("""
-    <h1 style="text-align:center; color:white;">
+    <h1 style="
+        text-align:center;
+        color:white;
+        text-shadow: 2px 2px 6px black;
+    ">
         🌦️ Mindoro Weather Prediction
     </h1>
 
-    <p style="text-align:center; color:white;">
+    <p style="
+        text-align:center;
+        color:white;
+        font-size:16px;
+        text-shadow: 1px 1px 5px black;
+    ">
         Weather Prediction System for the Island of Mindoro
     </p>
     """, unsafe_allow_html=True)
@@ -122,11 +150,13 @@ def show_authentication():
             login_col, register_col = st.columns(2)
 
             with login_col:
+
                 if st.button("Login", use_container_width=True):
                     st.session_state["show_login"] = True
                     st.rerun()
 
             with register_col:
+
                 if st.button("Register", use_container_width=True):
                     st.session_state["show_login"] = False
                     st.rerun()
