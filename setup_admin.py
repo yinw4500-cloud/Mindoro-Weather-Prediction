@@ -8,7 +8,7 @@ def main():
     initialize_database()
 
     print("================================")
-    print("MINDORO WEATHER AI")
+    print("MINDORO WEATHER PREDICTIONS")
     print("ADMIN ACCOUNT SETUP")
     print("================================")
 
