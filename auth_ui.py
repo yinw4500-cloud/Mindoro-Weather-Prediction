@@ -68,52 +68,54 @@ def show_authentication():
         text-shadow: 1px 1px 5px black;
     }
 
-    div[data-testid="stVerticalBlockBorderWrapper"] {
-        background: rgba(255, 255, 255, 0.96);
+    [data-testid="stVerticalBlockBorderWrapper"] {
+        background: #ffffff !important;
         border-radius: 18px;
         padding: 20px;
     }
 
-    div[data-testid="stVerticalBlockBorderWrapper"] h1,
-    div[data-testid="stVerticalBlockBorderWrapper"] h2,
-    div[data-testid="stVerticalBlockBorderWrapper"] h3,
-    div[data-testid="stVerticalBlockBorderWrapper"] p,
-    div[data-testid="stVerticalBlockBorderWrapper"] label,
-    div[data-testid="stVerticalBlockBorderWrapper"] span {
+    [data-testid="stVerticalBlockBorderWrapper"] * {
         color: #202820 !important;
     }
 
-    div[data-testid="stVerticalBlockBorderWrapper"] input {
-        background-color: white !important;
+    [data-testid="stVerticalBlockBorderWrapper"] input {
+        background-color: #ffffff !important;
         color: #202820 !important;
-        border: 1px solid #999 !important;
+        -webkit-text-fill-color: #202820 !important;
+        border: 1px solid #999999 !important;
     }
 
-    div[data-testid="stVerticalBlockBorderWrapper"] input::placeholder {
-        color: #777 !important;
+    [data-testid="stVerticalBlockBorderWrapper"] input::placeholder {
+        color: #666666 !important;
+        -webkit-text-fill-color: #666666 !important;
     }
 
-    div[data-testid="stVerticalBlockBorderWrapper"] button {
+    [data-testid="stVerticalBlockBorderWrapper"] button {
         background-color: #245c43 !important;
-        color: white !important;
+        color: #ffffff !important;
         border: none !important;
         border-radius: 8px;
-        font-size: 13px;
-        font-weight: 600;
     }
 
-    div[data-testid="stVerticalBlockBorderWrapper"] button p,
-    div[data-testid="stVerticalBlockBorderWrapper"] button span {
-        color: white !important;
+    [data-testid="stVerticalBlockBorderWrapper"] button * {
+        color: #ffffff !important;
     }
 
-    div[data-testid="stVerticalBlockBorderWrapper"] button:hover {
+    [data-testid="stVerticalBlockBorderWrapper"] button:hover {
         background-color: #347b58 !important;
-        color: white !important;
     }
 
-    div[data-testid="stVerticalBlockBorderWrapper"] [data-testid="stForm"] {
-        background: transparent;
+    [data-testid="stVerticalBlockBorderWrapper"] button svg {
+        fill: none !important;
+        stroke: #ffffff !important;
+    }
+
+    [data-testid="stVerticalBlockBorderWrapper"] [data-testid="stForm"] {
+        background: transparent !important;
+    }
+
+    [data-testid="stVerticalBlockBorderWrapper"] [data-testid="stWidgetLabel"] p {
+        color: #202820 !important;
     }
 
     </style>
@@ -276,9 +278,7 @@ def show_authentication():
 def logout():
 
     st.session_state["authenticated"] = False
-
     st.session_state["current_user"] = None
-
     st.session_state["show_login"] = True
 
     st.rerun()
