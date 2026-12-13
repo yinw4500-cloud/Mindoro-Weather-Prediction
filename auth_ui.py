@@ -27,109 +27,18 @@ def show_authentication():
     if st.session_state["authenticated"]:
         return True
 
-    st.markdown("""
-    <style>
+    st.markdown(
+        """
+        ![Mindoro Nature](https://commons.wikimedia.org/wiki/Special:FilePath/Mountain_of_Mindoro_Philippines.jpg)
+        """
+    )
 
-    .stApp {
-        background-image:
-            linear-gradient(
-                rgba(5, 25, 20, 0.60),
-                rgba(5, 25, 20, 0.75)
-            ),
-            url("https://commons.wikimedia.org/wiki/Special:FilePath/Mountain_of_Mindoro_Philippines.jpg");
-
-        background-size: cover;
-        background-position: center;
-        background-attachment: fixed;
-    }
-
-    [data-testid="stHeader"] {
-        background: transparent;
-    }
-
-    .main .block-container {
-        padding-top: 3rem;
-        padding-bottom: 3rem;
-    }
-
-    .auth-title {
-        text-align: center;
-        color: white !important;
-        font-size: 40px;
-        font-weight: bold;
-        text-shadow: 2px 2px 8px black;
-    }
-
-    .auth-subtitle {
-        text-align: center;
-        color: white !important;
-        font-size: 16px;
-        margin-bottom: 25px;
-        text-shadow: 1px 1px 5px black;
-    }
-
-    [data-testid="stVerticalBlockBorderWrapper"] {
-        background: #ffffff !important;
-        border-radius: 18px;
-        padding: 20px;
-    }
-
-    [data-testid="stVerticalBlockBorderWrapper"] * {
-        color: #202820 !important;
-    }
-
-    [data-testid="stVerticalBlockBorderWrapper"] input {
-        background-color: #ffffff !important;
-        color: #202820 !important;
-        -webkit-text-fill-color: #202820 !important;
-        border: 1px solid #999999 !important;
-    }
-
-    [data-testid="stVerticalBlockBorderWrapper"] input::placeholder {
-        color: #666666 !important;
-        -webkit-text-fill-color: #666666 !important;
-    }
-
-    [data-testid="stVerticalBlockBorderWrapper"] button {
-        background-color: #245c43 !important;
-        color: #ffffff !important;
-        border: none !important;
-        border-radius: 8px;
-    }
-
-    [data-testid="stVerticalBlockBorderWrapper"] button * {
-        color: #ffffff !important;
-    }
-
-    [data-testid="stVerticalBlockBorderWrapper"] button:hover {
-        background-color: #347b58 !important;
-    }
-
-    [data-testid="stVerticalBlockBorderWrapper"] button svg {
-        fill: none !important;
-        stroke: #ffffff !important;
-    }
-
-    [data-testid="stVerticalBlockBorderWrapper"] [data-testid="stForm"] {
-        background: transparent !important;
-    }
-
-    [data-testid="stVerticalBlockBorderWrapper"] [data-testid="stWidgetLabel"] p {
-        color: #202820 !important;
-    }
-
-    </style>
-    """, unsafe_allow_html=True)
-
-    st.markdown("""
-    <div class="auth-title">
-        🌦️ Mindoro Weather AI
-    </div>
-
-    <div class="auth-subtitle">
-        Weather Prediction System for the Island of Mindoro
-    </div>
-    """, unsafe_allow_html=True)
+    st.markdown(
+        """
+        # 🌦️ Mindoro Weather Prediction
+        ### Weather Prediction System for the Island of Mindoro
+        """
+    )
 
     st.divider()
 
@@ -137,7 +46,27 @@ def show_authentication():
 
     with center:
 
-        with st.container(border=True):
+        with st.container():
+
+            st.markdown(
+                """
+                <div style="
+                    background-color: black;
+                    color: white;
+                    padding: 20px;
+                    border-radius: 15px;
+                    text-align: center;
+                ">
+                    <h2 style="color: white;">
+                        Mindoro Weather Prediction
+                    </h2>
+                    <p style="color: white;">
+                        Your Account
+                    </p>
+                </div>
+                """,
+                unsafe_allow_html=True
+            )
 
             col1, col2 = st.columns(2)
 
@@ -182,9 +111,7 @@ def show_authentication():
                     if login_button:
 
                         if not username or not password:
-                            st.warning(
-                                "Please enter your username and password."
-                            )
+                            st.warning("Please enter your username and password.")
 
                         else:
 
@@ -201,17 +128,13 @@ def show_authentication():
                                 st.rerun()
 
                             else:
-                                st.error(
-                                    "Invalid username or password."
-                                )
+                                st.error("Invalid username or password.")
 
             else:
 
                 st.subheader("Register Account")
 
-                st.caption(
-                    "Create your account."
-                )
+                st.caption("Create your account.")
 
                 with st.form("register_form"):
 
@@ -235,22 +158,13 @@ def show_authentication():
                     if register_button:
 
                         if not username or not password or not confirm_password:
-
-                            st.warning(
-                                "Please complete all fields."
-                            )
+                            st.warning("Please complete all fields.")
 
                         elif password != confirm_password:
-
-                            st.error(
-                                "Passwords do not match."
-                            )
+                            st.error("Passwords do not match.")
 
                         elif len(password) < 8:
-
-                            st.error(
-                                "Password must contain at least 8 characters."
-                            )
+                            st.error("Password must contain at least 8 characters.")
 
                         else:
 
