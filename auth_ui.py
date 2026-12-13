@@ -91,7 +91,7 @@ def show_authentication():
 
     st.markdown("""
     <div class="auth-title">
-        🌦️ Mindoro Weather AI
+        🌦️ Mindoro Weather Predictions
     </div>
 
     <div class="auth-subtitle">
@@ -125,7 +125,7 @@ def show_authentication():
 
                 st.subheader("Welcome Back")
 
-                st.caption("Log in to your teacher account.")
+                st.caption("Log in to your account.")
 
                 username = st.text_input(
                     "Username",
@@ -166,10 +166,10 @@ def show_authentication():
 
             else:
 
-                st.subheader("Create Teacher Account")
+                st.subheader("Create Your Account")
 
                 st.caption(
-                    "Register your teacher account to access Mindoro Weather AI."
+                    "Register your teacher account to access Mindoro Weather Predictions."
                 )
 
                 username = st.text_input(
@@ -190,7 +190,7 @@ def show_authentication():
                 )
 
                 if st.button(
-                    "Create Teacher Account",
+                    "Create Your Account",
                     use_container_width=True
                 ):
 
