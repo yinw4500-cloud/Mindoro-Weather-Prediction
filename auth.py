@@ -4,15 +4,16 @@ import os
 import hashlib
 import hmac
 import secrets
-import re
 
 DATABASE = "database/users.db"
 
 
 def get_connection():
     os.makedirs("database", exist_ok=True)
+
     connection = sqlite3.connect(DATABASE)
     connection.row_factory = sqlite3.Row
+
     return connection
 
 
@@ -27,7 +28,7 @@ def initialize_database():
             username TEXT UNIQUE NOT NULL,
             password_hash TEXT NOT NULL,
             salt TEXT NOT NULL,
-            role TEXT DEFAULT 'user',
+            role TEXT DEFAULT 'teacher',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             is_active INTEGER DEFAULT 1
         )
@@ -55,21 +56,28 @@ def register_user(username, password):
     username = username.strip()
 
     if not username or not password:
-        return False, "Please complete all fields."
+        return False, "Please fill in all fields."
 
-    if len(username) < 3 or len(username) > 30:
-        return False, "Username must be 3 to 30 characters."
-
-    if not re.fullmatch(r"[A-Za-z0-9_]+", username):
-        return False, "Username can only contain letters and numbers."
+    if len(username) < 3:
+        return False, "Username must be at least 3 characters."
 
     if len(password) < 8:
-        return False, "Password must contain at least 8 characters."
-
-    password_hash, salt = hash_password(password)
-    email = username.lower() + "@teacher.local"
+        return False, "Password must be at least 8 characters."
 
     connection = get_connection()
+
+    existing_user = connection.execute(
+        "SELECT id FROM users WHERE username = ?",
+        (username,)
+    ).fetchone()
+
+    if existing_user:
+        connection.close()
+        return False, "Username already exists."
+
+    password_hash, salt = hash_password(password)
+
+    email = username.lower() + "@teacher.local"
 
     try:
         connection.execute("""
@@ -82,7 +90,7 @@ def register_user(username, password):
                 role,
                 is_active
             )
-            VALUES (?, ?, ?, ?, ?, 'user', 1)
+            VALUES (?, ?, ?, ?, ?, 'teacher', 1)
         """, (
             username,
             email,
@@ -92,28 +100,38 @@ def register_user(username, password):
         ))
 
         connection.commit()
-        return True, "Account created successfully!"
+        connection.close()
+
+        return True, "Teacher account created successfully. Please log in."
 
     except sqlite3.IntegrityError:
-        return False, "Username already exists."
-
-    finally:
         connection.close()
+        return False, "Username already exists."
 
 
 def create_admin(username, password):
     username = username.strip()
 
     if not username or not password:
-        return False, "Please complete all fields."
+        return False, "Please fill in all fields."
 
     if len(password) < 8:
-        return False, "Password must contain at least 8 characters."
-
-    password_hash, salt = hash_password(password)
-    email = username.lower() + "@admin.local"
+        return False, "Password must be at least 8 characters."
 
     connection = get_connection()
+
+    existing_user = connection.execute(
+        "SELECT id FROM users WHERE username = ?",
+        (username,)
+    ).fetchone()
+
+    if existing_user:
+        connection.close()
+        return False, "Username already exists."
+
+    password_hash, salt = hash_password(password)
+
+    email = username.lower() + "@admin.local"
 
     try:
         connection.execute("""
@@ -136,13 +154,13 @@ def create_admin(username, password):
         ))
 
         connection.commit()
+        connection.close()
+
         return True, "Admin account created successfully."
 
     except sqlite3.IntegrityError:
-        return False, "Username already exists."
-
-    finally:
         connection.close()
+        return False, "Username already exists."
 
 
 def authenticate_user(username, password):
@@ -157,7 +175,7 @@ def authenticate_user(username, password):
 
     connection.close()
 
-    if user is None:
+    if not user:
         return None
 
     password_hash, _ = hash_password(
@@ -169,74 +187,22 @@ def authenticate_user(username, password):
         password_hash,
         user["password_hash"]
     ):
-        return {
-            "id": user["id"],
-            "full_name": user["full_name"],
-            "email": user["email"],
-            "username": user["username"],
-            "role": user["role"]
-        }
+        return dict(user)
 
     return None
-
-
-def change_password(user_id, current_password, new_password):
-    if not current_password or not new_password:
-        return False, "Please complete all fields."
-
-    if len(new_password) < 8:
-        return False, "Password must contain at least 8 characters."
-
-    connection = get_connection()
-
-    try:
-        user = connection.execute("""
-            SELECT password_hash, salt
-            FROM users
-            WHERE id = ?
-            AND is_active = 1
-        """, (user_id,)).fetchone()
-
-        if user is None:
-            return False, "User account not found."
-
-        current_hash, _ = hash_password(
-            current_password,
-            user["salt"]
-        )
-
-        if not hmac.compare_digest(
-            current_hash,
-            user["password_hash"]
-        ):
-            return False, "Current password is incorrect."
-
-        new_hash, new_salt = hash_password(new_password)
-
-        connection.execute("""
-            UPDATE users
-            SET password_hash = ?, salt = ?
-            WHERE id = ?
-        """, (new_hash, new_salt, user_id))
-
-        connection.commit()
-        return True, "Password changed successfully!"
-
-    finally:
-        connection.close()
 
 
 def get_user(user_id):
     connection = get_connection()
 
     user = connection.execute("""
-        SELECT id, full_name, email, username,
-               role, created_at, is_active
+        SELECT *
         FROM users
         WHERE id = ?
     """, (user_id,)).fetchone()
 
     connection.close()
+
     return dict(user) if user else None
 
 
@@ -251,24 +217,67 @@ def get_all_users():
     """).fetchall()
 
     connection.close()
+
     return [dict(user) for user in users]
 
 
-def set_user_status(user_id, active):
+def set_user_status(user_id, status):
     connection = get_connection()
 
     cursor = connection.execute("""
         UPDATE users
         SET is_active = ?
         WHERE id = ?
-        AND role = 'user'
-    """, (1 if active else 0, user_id))
+        AND role = 'teacher'
+    """, (int(status), user_id))
 
     connection.commit()
     changed = cursor.rowcount
     connection.close()
 
     return changed > 0
+
+
+def change_password(user_id, current_password, new_password):
+    if len(new_password) < 8:
+        return False, "New password must be at least 8 characters."
+
+    connection = get_connection()
+
+    user = connection.execute("""
+        SELECT password_hash, salt
+        FROM users
+        WHERE id = ?
+    """, (user_id,)).fetchone()
+
+    if not user:
+        connection.close()
+        return False, "User account not found."
+
+    current_hash, _ = hash_password(
+        current_password,
+        user["salt"]
+    )
+
+    if not hmac.compare_digest(
+        current_hash,
+        user["password_hash"]
+    ):
+        connection.close()
+        return False, "Current password is incorrect."
+
+    new_hash, new_salt = hash_password(new_password)
+
+    connection.execute("""
+        UPDATE users
+        SET password_hash = ?, salt = ?
+        WHERE id = ?
+    """, (new_hash, new_salt, user_id))
+
+    connection.commit()
+    connection.close()
+
+    return True, "Password changed successfully."
 
 
 initialize_database()
