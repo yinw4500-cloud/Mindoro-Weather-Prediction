@@ -8,15 +8,11 @@ from auth import (
 )
 
 
-# ==========================================
-# AUTHENTICATION
-# ==========================================
 
 def show_authentication():
 
     initialize_database()
 
-    # Initialize session variables
     if "authenticated" not in st.session_state:
         st.session_state["authenticated"] = False
 
@@ -29,13 +25,11 @@ def show_authentication():
     if "registration_message" not in st.session_state:
         st.session_state["registration_message"] = ""
 
-    # Skip login if already authenticated
+   
     if st.session_state["authenticated"]:
         return True
 
-    # ======================================
-    # LOGIN PAGE DESIGN
-    # ======================================
+ 
 
     st.markdown("""
     <style>
@@ -109,9 +103,7 @@ def show_authentication():
     </style>
     """, unsafe_allow_html=True)
 
-    # ======================================
-    # PAGE TITLE
-    # ======================================
+   
 
     st.markdown("")
     st.markdown("")
@@ -137,10 +129,6 @@ def show_authentication():
 
     st.markdown("")
 
-    # ======================================
-    # CENTER LOGIN PANEL
-    # ======================================
-
     left, center, right = st.columns([1, 1.8, 1])
 
     with center:
@@ -157,7 +145,7 @@ def show_authentication():
             </p>
             """, unsafe_allow_html=True)
 
-            # Login and Register buttons
+           
             login_col, register_col = st.columns(2)
 
             with login_col:
@@ -182,9 +170,7 @@ def show_authentication():
 
             st.divider()
 
-            # ==================================
-            # REGISTRATION MESSAGE
-            # ==================================
+          
 
             if st.session_state["registration_message"]:
 
@@ -194,9 +180,7 @@ def show_authentication():
 
                 st.session_state["registration_message"] = ""
 
-            # ==================================
-            # LOGIN FORM
-            # ==================================
+           
 
             if st.session_state["show_login"]:
 
@@ -249,9 +233,7 @@ def show_authentication():
                                     "Invalid username or password."
                                 )
 
-            # ==================================
-            # REGISTRATION FORM
-            # ==================================
+         
 
             else:
 
@@ -330,9 +312,7 @@ def show_authentication():
     return False
 
 
-# ==========================================
-# LOGOUT
-# ==========================================
+
 
 def logout():
 
