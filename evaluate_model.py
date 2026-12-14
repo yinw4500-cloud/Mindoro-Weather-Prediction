@@ -43,7 +43,7 @@ def main():
 
     data = data.sort_values("date")
 
-    # Separate older and newer records
+  
     dates = sorted(data["date"].unique())
 
     cutoff = dates[int(len(dates) * 0.80)]
@@ -60,7 +60,7 @@ def main():
     print("Training records:", len(train))
     print("Testing records:", len(test))
 
-    # Create Decision Tree
+    
     model = DecisionTreeClassifier(
         max_depth=8,
         random_state=42,
@@ -71,7 +71,7 @@ def main():
 
     model.fit(X_train, y_train)
 
-    # Test the model
+    
     predictions = model.predict(X_test)
 
     accuracy = accuracy_score(
@@ -90,7 +90,7 @@ def main():
         zero_division=0
     ))
 
-    # Create confusion matrix
+   
     os.makedirs("reports", exist_ok=True)
 
     matrix = confusion_matrix(
@@ -113,7 +113,7 @@ def main():
 
     plt.close()
 
-    # Retrain using all available records for the dashboard
+   
     print("\nTraining final model using all records...")
 
     X = data[features]
