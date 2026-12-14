@@ -6,9 +6,7 @@ import hmac
 import secrets
 
 
-# ==========================================
-# DATABASE LOCATION
-# ==========================================
+
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -19,9 +17,7 @@ DATABASE = os.path.join(
 )
 
 
-# ==========================================
-# CONNECT TO DATABASE
-# ==========================================
+
 
 def get_connection():
 
@@ -37,9 +33,7 @@ def get_connection():
     return connection
 
 
-# ==========================================
-# CREATE DATABASE TABLE
-# ==========================================
+
 
 def initialize_database():
 
@@ -72,9 +66,7 @@ def initialize_database():
     connection.close()
 
 
-# ==========================================
-# PASSWORD SECURITY
-# ==========================================
+
 
 def hash_password(password, salt=None):
 
@@ -92,9 +84,7 @@ def hash_password(password, salt=None):
     return password_hash, salt
 
 
-# ==========================================
-# REGISTER TEACHER
-# ==========================================
+
 
 def register_user(username, password):
 
@@ -152,9 +142,7 @@ def register_user(username, password):
         connection.close()
 
 
-# ==========================================
-# CREATE ADMIN ACCOUNT
-# ==========================================
+
 
 def create_admin(full_name, email, username, password):
 
@@ -212,9 +200,6 @@ def create_admin(full_name, email, username, password):
         connection.close()
 
 
-# ==========================================
-# LOGIN
-# ==========================================
 
 def authenticate_user(username, password):
 
@@ -250,9 +235,7 @@ def authenticate_user(username, password):
     return None
 
 
-# ==========================================
-# GET USER INFORMATION
-# ==========================================
+
 
 def get_user(user_id):
 
@@ -271,9 +254,6 @@ def get_user(user_id):
     return dict(user) if user else None
 
 
-# ==========================================
-# GET ALL USERS
-# ==========================================
 
 def get_all_users():
 
@@ -297,9 +277,7 @@ def get_all_users():
     return [dict(user) for user in users]
 
 
-# ==========================================
-# ACTIVATE OR DEACTIVATE TEACHER
-# ==========================================
+
 
 def set_user_status(user_id, status):
 
@@ -324,9 +302,7 @@ def set_user_status(user_id, status):
     return changed > 0
 
 
-# ==========================================
-# CHANGE PASSWORD
-# ==========================================
+
 
 def change_password(user_id, current_password, new_password):
 
@@ -384,8 +360,6 @@ def change_password(user_id, current_password, new_password):
         connection.close()
 
 
-# ==========================================
-# INITIALIZE DATABASE
-# ==========================================
+
 
 initialize_database()
