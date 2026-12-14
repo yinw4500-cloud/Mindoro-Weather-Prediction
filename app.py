@@ -8,9 +8,7 @@ from auth_ui import show_authentication, logout
 from auth import change_password
 
 
-# ==========================================
-# PAGE CONFIGURATION
-# ==========================================
+
 
 st.set_page_config(
     page_title="Mindoro Weather Prediction",
@@ -19,9 +17,7 @@ st.set_page_config(
 )
 
 
-# ==========================================
-# FILE LOCATIONS
-# ==========================================
+
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -41,9 +37,6 @@ MODEL_CANDIDATES = [
 ]
 
 
-# ==========================================
-# WEATHER FEATURES
-# ==========================================
 
 FEATURES = [
     "T2M",
@@ -64,9 +57,7 @@ WEATHER_LABELS = {
 }
 
 
-# ==========================================
-# ALL 26 MINDORO LOCATIONS
-# ==========================================
+
 
 MINDORO_LOCATIONS = [
     "Abra de Ilog",
@@ -98,9 +89,7 @@ MINDORO_LOCATIONS = [
 ]
 
 
-# ==========================================
-# DATA SOURCE INFORMATION
-# ==========================================
+
 
 DATA_SOURCE = {
     "name": "NASA POWER",
@@ -144,9 +133,6 @@ WEATHER_REFERENCES = {
 }
 
 
-# ==========================================
-# FIND FILES
-# ==========================================
 
 def find_file(candidates):
 
@@ -163,9 +149,6 @@ GZ_FILE = find_file(GZ_CANDIDATES)
 MODEL_FILE = find_file(MODEL_CANDIDATES)
 
 
-# ==========================================
-# LOAD DATASET
-# ==========================================
 
 @st.cache_data
 def load_data(path):
@@ -193,9 +176,6 @@ def load_data(path):
     return df
 
 
-# ==========================================
-# LOAD TRAINED MODEL
-# ==========================================
 
 @st.cache_resource
 def load_model(path):
@@ -203,9 +183,6 @@ def load_model(path):
     return joblib.load(path)
 
 
-# ==========================================
-# NORMALIZE LOCATION COLUMN
-# ==========================================
 
 def normalize_location_column(df):
 
@@ -250,9 +227,7 @@ def normalize_location_column(df):
     return df
 
 
-# ==========================================
-# GET LOCATION DATA
-# ==========================================
+
 
 def get_location_data(df, location):
 
@@ -262,9 +237,7 @@ def get_location_data(df, location):
     ].copy()
 
 
-# ==========================================
-# WEATHER CONDITION
-# ==========================================
+
 
 def get_weather_condition(prediction, values):
 
@@ -289,9 +262,7 @@ def get_weather_condition(prediction, values):
         return "☁️ Cloudy"
 
 
-# ==========================================
-# CHANGE PASSWORD
-# ==========================================
+
 
 def show_change_password(user):
 
@@ -362,9 +333,6 @@ def show_change_password(user):
                     st.error(message)
 
 
-# ==========================================
-# DASHBOARD
-# ==========================================
 
 def show_dashboard(df):
 
@@ -476,9 +444,6 @@ def show_dashboard(df):
     )
 
 
-# ==========================================
-# WEATHER PREDICTION
-# ==========================================
 
 def show_prediction(df, model):
 
@@ -508,8 +473,7 @@ def show_prediction(df, model):
 
         return
 
-    # ALWAYS SHOW ALL 26 LOCATIONS
-
+  
     default_index = MINDORO_LOCATIONS.index("San Jose")
 
     selected_location = st.selectbox(
@@ -518,15 +482,13 @@ def show_prediction(df, model):
         index=default_index
     )
 
-    # GET DATA FOR SELECTED LOCATION
-
+    
     location_data = get_location_data(
         df,
         selected_location
     )
 
-    # CHECK IF LOCATION HAS DATA
-
+   
     if location_data.empty:
 
         st.warning(
@@ -541,7 +503,7 @@ def show_prediction(df, model):
 
         return
 
-    # SORT BY DATE
+
 
     if "date" in location_data.columns:
 
@@ -671,9 +633,7 @@ def show_prediction(df, model):
             )
 
 
-# ==========================================
-# ANALYTICS
-# ==========================================
+
 
 def show_analytics(df):
 
@@ -702,7 +662,7 @@ def show_analytics(df):
         format_func=lambda x: WEATHER_LABELS[x]
     )
 
-    # INCLUDE ALL 26 LOCATIONS
+
 
     averages = (
         df.groupby("location")[selected_feature]
@@ -780,9 +740,6 @@ def show_analytics(df):
                 st.line_chart(trend_data)
 
 
-# ==========================================
-# DATA REFERENCES
-# ==========================================
 
 def show_data_references(df):
 
@@ -796,9 +753,7 @@ def show_data_references(df):
 
     st.divider()
 
-    # --------------------------------------
-    # DATA PROVIDER
-    # --------------------------------------
+   
 
     st.subheader("1. Weather Data Provider")
 
@@ -832,10 +787,7 @@ def show_data_references(df):
 
     st.divider()
 
-    # --------------------------------------
-    # WEATHER PARAMETERS
-    # --------------------------------------
-
+   
     st.subheader("2. Weather Parameters")
 
     st.write(
@@ -867,9 +819,7 @@ def show_data_references(df):
 
     st.divider()
 
-    # --------------------------------------
-    # LOCATION COVERAGE
-    # --------------------------------------
+  
 
     st.subheader("3. Location Coverage")
 
@@ -903,9 +853,7 @@ def show_data_references(df):
 
     st.divider()
 
-    # --------------------------------------
-    # HOW DATA IS USED
-    # --------------------------------------
+   
 
     st.subheader("4. How the Data is Used")
 
@@ -935,9 +883,7 @@ def show_data_references(df):
 
     st.divider()
 
-    # --------------------------------------
-    # DATASET INFORMATION
-    # --------------------------------------
+    
 
     st.subheader("5. Dataset Information")
 
@@ -965,7 +911,7 @@ def show_data_references(df):
                 f"to {valid_dates.max().date()}"
             )
 
-    # SHOW COORDINATES IF AVAILABLE
+    
 
     coordinate_columns = [
         column for column in df.columns
@@ -992,9 +938,7 @@ def show_data_references(df):
 
     st.divider()
 
-    # --------------------------------------
-    # SOURCE VERIFICATION
-    # --------------------------------------
+   
 
     st.subheader("6. Source Verification")
 
@@ -1012,9 +956,6 @@ def show_data_references(df):
     )
 
 
-# ==========================================
-# MY ACCOUNT
-# ==========================================
 
 def show_account(user):
 
@@ -1047,16 +988,11 @@ def show_account(user):
     show_change_password(user)
 
 
-# ==========================================
-# MAIN APPLICATION
-# ==========================================
+
 
 def main():
 
-    # --------------------------------------
-    # AUTHENTICATION
-    # --------------------------------------
-
+   
     if not show_authentication():
 
         st.stop()
@@ -1072,10 +1008,7 @@ def main():
         logout()
         st.stop()
 
-    # --------------------------------------
-    # FIND DATASET
-    # --------------------------------------
-
+    
     if DATA_FILE:
 
         selected_data_file = DATA_FILE
@@ -1096,9 +1029,7 @@ def main():
 
         st.stop()
 
-    # --------------------------------------
-    # FIND MODEL
-    # --------------------------------------
+   
 
     if not MODEL_FILE:
 
@@ -1112,10 +1043,7 @@ def main():
 
         st.stop()
 
-    # --------------------------------------
-    # LOAD DATASET AND MODEL
-    # --------------------------------------
-
+   
     try:
 
         df = load_data(selected_data_file)
@@ -1138,9 +1066,7 @@ def main():
         st.error("The weather dataset is empty.")
         st.stop()
 
-    # ======================================
-    # SIDEBAR
-    # ======================================
+ 
 
     with st.sidebar:
 
@@ -1182,9 +1108,7 @@ def main():
 
             logout()
 
-    # ======================================
-    # DISPLAY PAGES
-    # ======================================
+ 
 
     if page == "Dashboard":
 
@@ -1207,9 +1131,6 @@ def main():
         show_account(user)
 
 
-# ==========================================
-# RUN APPLICATION
-# ==========================================
 
 if __name__ == "__main__":
 
