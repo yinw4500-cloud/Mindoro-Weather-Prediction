@@ -580,40 +580,44 @@ def fetch_nasa_power_location(location, start_date, end_date):
 
 
 def update_historical_dataset(df, dataset_path):
-    """Append newly available NASA POWER daily data without replacing old records."""
+    """Append the latest available NASA POWER daily weather data."""
     if "date" not in df.columns:
         return df, "Dataset update skipped: no date column was found.", False
 
     working = df.copy()
     working["date"] = pd.to_datetime(working["date"], errors="coerce")
 
-    # NASA POWER's meteorological historical data is generally published
-    # through the previous calendar year.
-    latest_available_date = date(date.today().year - 1, 12, 31)
-    valid_dates = working["date"].dropna()
+    # NASA POWER daily meteorological data is near real-time, usually
+    # available about 2-3 days behind the current date.
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
 
+    latest_available_date = (
+        datetime.now(ZoneInfo("Asia/Manila")).date() - timedelta(days=3)
+    )
+
+    valid_dates = working["date"].dropna()
     if valid_dates.empty:
         return df, "Dataset update skipped: no valid dates were found.", False
 
-    if valid_dates.max().date() >= latest_available_date:
-        return df, (
-            f"Historical dataset is already updated through "
-            f"{valid_dates.max().date()}. NASA POWER's latest complete "
-            f"historical year is currently {date.today().year - 1}."
-        ), False
-
     new_records = []
     errors = []
+    updated_locations = 0
 
+    # Check every municipality separately. One location having recent data
+    # must not prevent the other locations from being updated.
     for location in MINDORO_LOCATIONS:
         location_rows = working[
-            working["location"].astype(str).str.casefold() == location.casefold()
+            working["location"].astype(str).str.strip().str.casefold()
+            == location.casefold()
         ]
 
         if location_rows.empty:
             start_date = date(2001, 1, 1)
         else:
-            location_dates = pd.to_datetime(location_rows["date"], errors="coerce").dropna()
+            location_dates = pd.to_datetime(
+                location_rows["date"], errors="coerce"
+            ).dropna()
             start_date = (
                 location_dates.max().date() + timedelta(days=1)
                 if not location_dates.empty else date(2001, 1, 1)
@@ -628,32 +632,50 @@ def update_historical_dataset(df, dataset_path):
             )
             if not downloaded.empty:
                 new_records.append(downloaded)
+                updated_locations += 1
         except Exception as error:
             errors.append(f"{location}: {error}")
 
     if not new_records:
-        message = "No new NASA POWER records were downloaded."
+        latest_date = valid_dates.max().date()
+        message = (
+            f"No new NASA POWER records were added. Dataset currently ends "
+            f"on {latest_date}; NASA POWER data is usually available about "
+            f"2-3 days behind real time (requested through "
+            f"{latest_available_date})."
+        )
         if errors:
-            message += " Some locations could not be updated: " + "; ".join(errors[:3])
-        return df, message, False
+            message += " Update errors: " + "; ".join(errors[:3])
+        return working, message, False
 
     additions = pd.concat(new_records, ignore_index=True)
 
-    # Keep the existing dataset's columns and append only the new records.
+    # Keep the existing dataset structure. Columns such as rain_tomorrow
+    # are left blank for newly downloaded rows because their label rule
+    # must match the rule used when the original model was trained.
     for column in working.columns:
         if column not in additions.columns:
             additions[column] = pd.NA
     additions = additions[working.columns]
 
     combined = pd.concat([working, additions], ignore_index=True)
-    combined = combined.drop_duplicates(subset=["location", "date"], keep="last")
-    combined = combined.sort_values(["location", "date"]).reset_index(drop=True)
+    combined = combined.drop_duplicates(
+        subset=["location", "date"], keep="last"
+    )
+    combined = combined.sort_values(
+        ["location", "date"]
+    ).reset_index(drop=True)
 
     os.makedirs(os.path.dirname(dataset_path) or ".", exist_ok=True)
     combined.to_csv(dataset_path, index=False)
     load_data.clear()
 
-    message = f"Added {len(additions):,} new NASA POWER daily records to the dataset."
+    new_latest = pd.to_datetime(combined["date"], errors="coerce").max().date()
+    message = (
+        f"Dataset updated: added {len(additions):,} records across "
+        f"{updated_locations} locations. Latest available date in the "
+        f"dataset is {new_latest}."
+    )
     if errors:
         message += " Some locations could not be updated: " + "; ".join(errors[:3])
 
