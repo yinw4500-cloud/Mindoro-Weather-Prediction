@@ -445,194 +445,192 @@ def show_dashboard(df):
 
 
 
-def show_prediction(df, model):
+@st.cache_data(ttl=86400)
+def get_location_coordinates(location):
+    """Find the coordinates of a Mindoro municipality using Open-Meteo."""
+    import json
+    from urllib.parse import urlencode
+    from urllib.request import urlopen
 
-    st.title("🌤️ Weather Prediction")
+    params = urlencode({
+        "name": location,
+        "count": 10,
+        "language": "en",
+        "format": "json"
+    })
+
+    url = f"https://geocoding-api.open-meteo.com/v1/search?{params}"
+
+    with urlopen(url, timeout=15) as response:
+        result = json.loads(response.read().decode("utf-8"))
+
+    places = result.get("results", [])
+
+    for place in places:
+        if (
+            place.get("country_code") == "PH"
+            and place.get("name", "").casefold() == location.casefold()
+        ):
+            return place["latitude"], place["longitude"]
+
+    for place in places:
+        if place.get("country_code") == "PH":
+            return place["latitude"], place["longitude"]
+
+    raise ValueError(f"Coordinates not found for {location}, Philippines.")
+
+
+@st.cache_data(ttl=1800)
+def get_weekly_forecast(location):
+    """Get the next complete Monday-to-Sunday forecast for a location."""
+    import json
+    from datetime import timedelta
+    from zoneinfo import ZoneInfo
+    from datetime import datetime
+    from urllib.parse import urlencode
+    from urllib.request import urlopen
+
+    latitude, longitude = get_location_coordinates(location)
+
+    today = datetime.now(ZoneInfo("Asia/Manila")).date()
+    days_until_monday = (7 - today.weekday()) % 7
+    monday = today + timedelta(days=days_until_monday)
+    sunday = monday + timedelta(days=6)
+
+    params = urlencode({
+        "latitude": latitude,
+        "longitude": longitude,
+        "daily": (
+            "weather_code,temperature_2m_max,temperature_2m_min,"
+            "precipitation_sum,precipitation_probability_max,"
+            "wind_speed_10m_max"
+        ),
+        "temperature_unit": "celsius",
+        "wind_speed_unit": "kmh",
+        "precipitation_unit": "mm",
+        "timezone": "Asia/Manila",
+        "forecast_days": 16
+    })
+
+    url = f"https://api.open-meteo.com/v1/forecast?{params}"
+
+    with urlopen(url, timeout=20) as response:
+        result = json.loads(response.read().decode("utf-8"))
+
+    daily = result.get("daily", {})
+    forecast = pd.DataFrame(daily)
+
+    if forecast.empty or "time" not in forecast.columns:
+        raise ValueError("The weather service returned no forecast data.")
+
+    forecast["time"] = pd.to_datetime(forecast["time"]).dt.date
+    forecast = forecast[
+        (forecast["time"] >= monday) & (forecast["time"] <= sunday)
+    ].copy()
+
+    if len(forecast) != 7:
+        raise ValueError("The complete Monday-to-Sunday forecast is not available.")
+
+    return forecast
+
+
+def get_forecast_condition(weather_code):
+    """Convert the weather service code into a readable condition."""
+    code = int(weather_code)
+
+    if code == 0:
+        return "☀️ Sunny"
+    elif code in [1, 2]:
+        return "🌤️ Partly Cloudy"
+    elif code == 3:
+        return "☁️ Cloudy"
+    elif code in [45, 48]:
+        return "🌫️ Foggy"
+    elif code in [51, 53, 55, 56, 57]:
+        return "🌦️ Drizzle"
+    elif code in [61, 63, 65, 66, 67, 80, 81, 82]:
+        return "🌧️ Rainy"
+    elif code in [95, 96, 99]:
+        return "⛈️ Thunderstorm"
+    else:
+        return "☁️ Cloudy"
+
+
+def show_prediction(df, model):
+    st.title("🌤️ Weekly Weather Prediction")
 
     st.write(
-        "Select a Mindoro location and enter weather "
-        "information to predict tomorrow's weather."
+        "Select a Mindoro location to view its weather forecast "
+        "from Monday to Sunday."
     )
-
-    if model is None:
-
-        st.error("Trained weather model not found.")
-        return
-
-    missing_features = [
-        feature for feature in FEATURES
-        if feature not in df.columns
-    ]
-
-    if missing_features:
-
-        st.error(
-            "Missing weather features: "
-            + ", ".join(missing_features)
-        )
-
-        return
-
-  
-    default_index = MINDORO_LOCATIONS.index("San Jose")
 
     selected_location = st.selectbox(
         "Select Mindoro Location",
         MINDORO_LOCATIONS,
-        index=default_index
+        index=MINDORO_LOCATIONS.index("San Jose")
     )
 
-    
-    location_data = get_location_data(
-        df,
-        selected_location
-    )
+    if st.button("Get Weekly Forecast", use_container_width=True):
+        try:
+            with st.spinner("Getting the weekly weather forecast..."):
+                forecast = get_weekly_forecast(selected_location)
 
-   
-    if location_data.empty:
-
-        st.warning(
-            f"No weather dataset records are currently "
-            f"available for {selected_location}."
-        )
-
-        st.info(
-            "This location is included in the system, "
-            "but prediction requires actual weather data."
-        )
-
-        return
-
-
-
-    if "date" in location_data.columns:
-
-        location_data = location_data.sort_values("date")
-
-    latest_record = location_data.iloc[-1]
-
-    st.success(
-        f"Weather data found for {selected_location}."
-    )
-
-    if "date" in location_data.columns:
-
-        if pd.notna(latest_record["date"]):
+            st.success(f"Weekly forecast for {selected_location}")
 
             st.caption(
-                f"Latest available record: "
-                f"{latest_record['date'].date()}"
+                f"Forecast period: {forecast['time'].iloc[0]} "
+                f"to {forecast['time'].iloc[-1]}"
             )
 
-    st.subheader(
-        f"Weather Information: {selected_location}"
-    )
+            st.subheader("Monday to Sunday")
 
-    st.caption(
-        "The values below come from the latest available "
-        "dataset entry. You can change them before predicting."
-    )
+            day_columns = st.columns(7)
 
-    values = {}
+            for index, (_, day) in enumerate(forecast.iterrows()):
+                day_name = day["time"].strftime("%A")
 
-    with st.form("prediction_form"):
+                condition = get_forecast_condition(day["weather_code"])
 
-        col1, col2 = st.columns(2)
-
-        for index, feature in enumerate(FEATURES):
-
-            default_value = pd.to_numeric(
-                latest_record[feature],
-                errors="coerce"
-            )
-
-            if pd.isna(default_value):
-
-                default_value = 0.0
-
-            with col1 if index % 2 == 0 else col2:
-
-                values[feature] = st.number_input(
-                    WEATHER_LABELS[feature],
-                    value=float(default_value),
-                    format="%.2f",
-                    key=f"prediction_{feature}"
-                )
-
-        predict_button = st.form_submit_button(
-            "Generate Weather Prediction",
-            use_container_width=True
-        )
-
-    if predict_button:
-
-        try:
-
-            input_data = pd.DataFrame(
-                [values],
-                columns=FEATURES
-            )
-
-            prediction = model.predict(input_data)[0]
-
-            condition = get_weather_condition(
-                prediction,
-                values
-            )
-
-            st.divider()
-
-            st.subheader("Prediction Result")
-
-            st.markdown(
-                f"## {condition}"
-            )
-
-            if int(prediction) == 1:
-
-                st.warning(
-                    "The Decision Tree predicts that rain "
-                    "may occur tomorrow."
-                )
-
-            else:
-
-                st.success(
-                    "The Decision Tree predicts that rain "
-                    "is unlikely tomorrow."
-                )
-
-            if hasattr(model, "predict_proba"):
-
-                probabilities = model.predict_proba(input_data)[0]
-
-                classes = list(model.classes_)
-
-                if 1 in classes:
-
-                    rain_probability = probabilities[
-                        classes.index(1)
-                    ] * 100
-
-                    st.metric(
-                        "Rain Probability",
-                        f"{rain_probability:.2f}%"
+                with day_columns[index]:
+                    st.markdown(f"**{day_name}**")
+                    st.markdown(f"## {condition.split()[0]}")
+                    st.write(condition.split(" ", 1)[1])
+                    st.caption(
+                        f"🌡️ {day['temperature_2m_min']:.1f}°C – "
+                        f"{day['temperature_2m_max']:.1f}°C"
                     )
 
+            st.divider()
+            st.subheader("Daily Weather Details")
+
+            details = []
+
+            for _, day in forecast.iterrows():
+                details.append({
+                    "Day": day["time"].strftime("%A, %B %d"),
+                    "Weather": get_forecast_condition(day["weather_code"]),
+                    "Min Temp (°C)": round(day["temperature_2m_min"], 1),
+                    "Max Temp (°C)": round(day["temperature_2m_max"], 1),
+                    "Rainfall (mm)": round(day["precipitation_sum"], 1),
+                    "Rain Chance (%)": round(
+                        day["precipitation_probability_max"]
+                    ),
+                    "Wind Speed (km/h)": round(day["wind_speed_10m_max"], 1)
+                })
+
+            st.dataframe(
+                pd.DataFrame(details),
+                use_container_width=True,
+                hide_index=True
+            )
+
             st.caption(
-                "The model predicts Rain or No Rain. "
-                "Sunny and Cloudy are additional display "
-                "categories based on temperature, humidity, "
-                "and rainfall."
+                "Forecast data provided by Open-Meteo. Weather forecasts "
+                "are estimates and may change."
             )
 
         except Exception as error:
-
-            st.error(
-                f"Prediction failed: {error}"
-            )
-
-
+            st.error(f"Unable to get the weekly forecast: {error}")
 
 
 def show_analytics(df):
@@ -1031,17 +1029,6 @@ def main():
 
    
 
-    if not MODEL_FILE:
-
-        st.error("Trained Decision Tree model not found.")
-
-        st.write("Expected model locations:")
-
-        for path in MODEL_CANDIDATES:
-
-            st.code(path)
-
-        st.stop()
 
    
     try:
@@ -1050,7 +1037,7 @@ def main():
 
         df = normalize_location_column(df)
 
-        model = load_model(MODEL_FILE)
+        model = load_model(MODEL_FILE) if MODEL_FILE else None
 
     except Exception as error:
 
